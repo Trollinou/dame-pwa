@@ -6,6 +6,8 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.14.5] - 2026-11-28
+
 - **Type 7 (La Marche du Héros) — Conteneur échiquier du replay post-résolution (`TypeMarcheHeros.vue`)** :
   - Encapsulation du composant `<Chessboard>` affiché lors de l'animation de replay (`showResolutionReplay`) dans un conteneur `.chessboard-container` afin de restaurer son dimensionnement et son centrage sur ordinateur.
 
