@@ -6,6 +6,9 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- **Type 7 (La Marche du Héros) — Conteneur échiquier du replay post-résolution (`TypeMarcheHeros.vue`)** :
+  - Encapsulation du composant `<Chessboard>` affiché lors de l'animation de replay (`showResolutionReplay`) dans un conteneur `.chessboard-container` afin de restaurer son dimensionnement et son centrage sur ordinateur.
+
 ## [1.14.4] - 2026-11-28
 
 - **Type 15 (Le Jugement Final) — Visualisation obligatoire du PGN avant validation (`JugementFinalViewer.vue`, `JugementFinalViewer.spec.ts`)** :
@@ -20,6 +23,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - **Type 5 (Posi'Plan) — Jeu direct sur l'échiquier sur les phases QCM (`TypePosiPlan.vue`, `TypePosiPlan.spec.ts`, `USING.md`, `TDD-exercices-et-formats-fen-pgn.md`)** :
   - Suppression des panneaux de 3 boutons de choix sur le choix initial (`initial_choice`) et sur les sous-étapes `qcm` de la branche principale afin de jouer le coup directement sur l'échiquier (`@move`), avec bascule automatique en exploration de variante si une variante alternative est jouée au départ et réinitialisation de la position sur erreur ou coup hors propositions, aligné sur les Types 4 et 13.
+  - Préservation et redessin explicite des flèches/formes (`initialShapes` avec repli sur `cfg.shapes` et `stage.shapes`) via `setPreserveShapesOnPositionChange(true)` et `redraw(true)` à l'initialisation des échiquiers `initial_choice` et `qcm`.
 
 - **Type 9 (Parkour) — Renommage des libellés et de la documentation (`TypeParcours.vue`, `ParcoursViewer.vue`, `parcoursVariants.ts`, `TypeParcours.spec.ts`, `README.md`, `USING.md`, `TDD-exercices-et-formats-fen-pgn.md`)** :
   - Renommage des libellés utilisateur de « Parcours » vers « Parkour » (`Parkour X / Y`, `Parkour suivant`, `Parkour réussi !`, `Parkour classique`, `Parkour Pacman réussi !`) et mise à jour de la documentation et des assertions de tests unitaires.

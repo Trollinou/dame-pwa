@@ -5,7 +5,7 @@
       <div v-if="currentMode === 'initial_choice'" class="exercise-viewer-layout animate-fade-in">
         <div class="chessboard-container">
           <Chessboard
-            key="posi-initial-board"
+            :key="`posi-initial-${parsedData.initialFen}`"
             mode="game"
             :fen="parsedData.initialFen"
             :shapes="parsedData.initialShapes"
@@ -288,7 +288,18 @@ const rawPgn = computed<string>(() => {
 const parsedData = computed<PosiPlanData>(() => {
   const cfg = normalizedConfig.value;
   if (rawPgn.value) {
-    return parsePosiPlanPgn(rawPgn.value, cfg.consigne);
+    const parsed = parsePosiPlanPgn(rawPgn.value, cfg.consigne);
+    if (
+      parsed.initialShapes.length === 0 &&
+      Array.isArray(cfg.shapes) &&
+      cfg.shapes.length > 0
+    ) {
+      return {
+        ...parsed,
+        initialShapes: cfg.shapes,
+      };
+    }
+    return parsed;
   }
 
   // Rétrocompatibilité avec l'ancien format multi-étapes FEN
@@ -378,9 +389,15 @@ const initialFeedback = ref<CardFeedback | null>(null);
 
 const onInitialBoardCreated = (api: BoardCore) => {
   initialBoardApi.value = api;
+  if (typeof (api as BoardCore & { setPreserveShapesOnPositionChange?: (v: boolean) => void }).setPreserveShapesOnPositionChange === 'function') {
+    (api as BoardCore & { setPreserveShapesOnPositionChange: (v: boolean) => void }).setPreserveShapesOnPositionChange(true);
+  }
   if (parsedData.value.initialFen) {
     api.setPosition(parsedData.value.initialFen);
     api.setShapes(parsedData.value.initialShapes || []);
+    if (typeof api.redraw === 'function') {
+      api.redraw(true);
+    }
   }
 };
 
@@ -656,10 +673,16 @@ const activeMainQcmLastMove = computed<Key[] | undefined>(() => {
 
 const onMainQcmBoardCreated = (api: BoardCore) => {
   mainQcmBoardApi.value = api;
+  if (typeof (api as BoardCore & { setPreserveShapesOnPositionChange?: (v: boolean) => void }).setPreserveShapesOnPositionChange === 'function') {
+    (api as BoardCore & { setPreserveShapesOnPositionChange: (v: boolean) => void }).setPreserveShapesOnPositionChange(true);
+  }
   const stage = currentMainStage.value as PosiPlanQcmStage;
   if (stage && stage.type === 'qcm') {
     api.setPosition(stage.fen, stage.lastMove);
     api.setShapes(stage.shapes || []);
+    if (typeof api.redraw === 'function') {
+      api.redraw(true);
+    }
   }
 };
 

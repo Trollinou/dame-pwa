@@ -146,7 +146,7 @@ Tous les exercices (`roi_exercice`, types `1` à `16`) partagent la même coquil
   - **Mode `variant_view`** : Affiche la position **après le 1er coup de la variante sélectionnée** (`currentVariantMoveIndex = 0`).
   - **Mode `main_branch`** : Démarre **après le 1er coup de la branche principale** (joué lors du choix initial) et enchaîne les sous-étapes `pgn` et `qcm` extraites de la suite.
 - **Affiché vs Caché** :
-  - **Mode `initial_choice`** : Échiquier interactif (`view-only = false` tant que non résolu), sans affichage des 3 boutons de choix ; le joueur joue directement sur l'échiquier l'un des coups candidats à la racine du PGN (`root.children` : branche principale ou variantes).
+  - **Mode `initial_choice`** : Échiquier interactif (`view-only = false` tant que non résolu), sans affichage des 3 boutons de choix ; le joueur joue directement sur l'échiquier l'un des coups candidats à la racine du PGN (`root.children` : branche principale ou variantes). Les flèches/formes (`initialShapes`, avec repli sur `cfg.shapes`) sont préservées et redessinées à l'initialisation (`setPreserveShapesOnPositionChange(true)`, `redraw(true)`).
   - **Mode `variant_view`** : Bandeau jaune/warning `"Variante alternative : ..."`, bouton `"Choix initial"`, échiquier `view-only` avec surbrillance du dernier coup (`lastMove`), contrôles `Début / Précédent / Suivant`, zone de commentaire, et bouton `"Retourner au choix initial"` en fin de variante.
   - **Mode `main_branch`** : Alternance `pgn` (contrôles + commentaires + `lastMove` / `startingLastMove`) et `qcm` (surbrillance du coup précédent `lastMove`, échiquier interactif `view-only = false` tant que non résolu, sans affichage des 3 boutons de choix).
 - **Changement de vue** :
