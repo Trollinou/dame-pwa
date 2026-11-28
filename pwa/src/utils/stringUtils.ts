@@ -118,7 +118,7 @@ export const EXERCICE_TYPES_MAP: Record< number, string > = {
 	10: "Échec'éval",
 	11: "Class'échecs",
 	12: "Qui suis-je ?",
-	13: "Ouvre-Boîte",
+	13: "Ouvre'boîte",
 	14: "Cap ou pas Cap ?",
 	15: "Jugement final",
 	16: "Destination finale",

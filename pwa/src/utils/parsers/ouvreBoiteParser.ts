@@ -42,7 +42,7 @@ export {
 };
 
 /**
- * Parse un Mini-PGN d'Ouvre-Boîte et retourne une CarteOuvreBoite complète avec ses 3 choix mélangés.
+ * Parse un Mini-PGN d'Ouvre'boîte et retourne une CarteOuvreBoite complète avec ses 3 choix mélangés.
  * @param rawPgn
  * @param index
  */
@@ -62,7 +62,7 @@ export function parseOuvreBoiteMiniPgn(
 	try {
 		games = parsePgn( trimmed );
 	} catch ( e ) {
-		console.warn( 'Erreur lors du parsePgn pour Ouvre-Boîte:', e );
+		console.warn( 'Erreur lors du parsePgn pour Ouvre\'boîte:', e );
 		games = [];
 	}
 
