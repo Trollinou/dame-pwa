@@ -57,15 +57,16 @@
     <!-- SOUS-ÉTAPE 3 : Résolution du coup suivant -->
     <div v-else-if="sousEtape === 'resolution'" class="animate-fade-in learning-step-resolution">
       <div v-if="solutionCourante" class="learning-full-width">
-        <Chessboard
-          v-if="showResolutionReplay"
-          :key="`replay-${serieCouranteIndex}`"
-          :fen="solutionCourante.fenInitiale"
-          :orientation="solutionCourante.orientation"
-          :player-color="solutionCourante.orientation"
-          :view-only="true"
-          @board-created="onReplayBoardCreated"
-        />
+        <div v-if="showResolutionReplay" class="chessboard-container">
+          <Chessboard
+            :key="`replay-${serieCouranteIndex}`"
+            :fen="solutionCourante.fenInitiale"
+            :orientation="solutionCourante.orientation"
+            :player-color="solutionCourante.orientation"
+            :view-only="true"
+            @board-created="onReplayBoardCreated"
+          />
+        </div>
         <PuzzleViewer
           v-else
           :key="`puzzle-${serieCouranteIndex}`"
