@@ -146,15 +146,15 @@ Tous les exercices (`roi_exercice`, types `1` à `16`) partagent la même coquil
   - **Mode `variant_view`** : Affiche la position **après le 1er coup de la variante sélectionnée** (`currentVariantMoveIndex = 0`).
   - **Mode `main_branch`** : Démarre **après le 1er coup de la branche principale** (joué lors du choix initial) et enchaîne les sous-étapes `pgn` et `qcm` extraites de la suite.
 - **Affiché vs Caché** :
-  - **Mode `initial_choice`** : Échiquier `view-only`, barre `"Trouve le bon plan"`, boutons correspondant aux coups candidats à la racine du PGN (`root.children`, non mélangés : principale + variantes).
+  - **Mode `initial_choice`** : Échiquier interactif (`view-only = false` tant que non résolu), sans affichage des 3 boutons de choix ; le joueur joue directement sur l'échiquier l'un des coups candidats à la racine du PGN (`root.children` : branche principale ou variantes).
   - **Mode `variant_view`** : Bandeau jaune/warning `"Variante alternative : ..."`, bouton `"Choix initial"`, échiquier `view-only` avec surbrillance du dernier coup (`lastMove`), contrôles `Début / Précédent / Suivant`, zone de commentaire, et bouton `"Retourner au choix initial"` en fin de variante.
   - **Mode `main_branch`** : Alternance `pgn` (contrôles + commentaires + `lastMove` / `startingLastMove`) et `qcm` (surbrillance du coup précédent `lastMove`, échiquier interactif `view-only = false` tant que non résolu, sans affichage des 3 boutons de choix).
 - **Changement de vue** :
-  - Clic sur une **variante alternative** au choix initial → bascule immédiate en `variant_view`.
-  - Clic sur `"Choix initial"` ou `"Retourner au choix initial"` → retour en `initial_choice`.
-  - Clic sur le **bon plan initial** puis clic sur `Étape suivante` dans `SeriesCardFooter` → bascule en `main_branch`.
+  - Coup joué correspondant à une **variante alternative** au choix initial → bascule immédiate en `variant_view`.
+  - Clic sur `"Choix initial"` ou `"Retourner au choix initial"` → retour en `initial_choice` avec réinitialisation de l'échiquier sur `initialFen`.
+  - Coup joué correspondant au **bon plan initial** puis clic sur `Étape suivante` dans `SeriesCardFooter` → bascule en `main_branch`.
 - **Après une réponse** :
-  - **Choix initial correct** : Bouton en vert, coup joué sur l'échiquier, feedback vert (`explanation`), déblocage du bouton `Étape suivante` dans le footer.
+  - **Choix initial** : Bon plan joué → feedback `success` (`explanation`), verrouillage de l'échiquier, déblocage de `Étape suivante` dans le footer ; coup hors propositions → feedback `warning` + réinitialisation de l'échiquier après **800 ms**.
   - **Sous-étape QCM dans `main_branch`** : Identique au Type 4 (jeu direct sur l'échiquier via `@move` : mauvais choix → feedback `danger` + explication + réinitialisation de la position après **1200 ms** ; coup hors propositions → feedback `warning` + réinitialisation après **800 ms** ; bon choix → feedback `success` + verrouillage de l'échiquier + déblocage de `Étape suivante`).
 - **Rédaction Entraîneur** :
   - Rédiger un PGN dont le **1er coup** comporte la branche principale (bon plan) et 1 ou plusieurs variantes `(...)` (plans alternatifs à explorer).

@@ -1,8 +1,8 @@
 <template>
   <div class="exercise-stage">
     <div class="etape-container">
-      <!-- 1. ÉTAPE DE CHOIX INITIAL (3 Branches : 1 Principale + 2 Variantes) -->
-      <div v-if="currentMode === 'initial_choice'" class="stage-qcm-wrapper animate-fade-in">
+      <!-- 1. ÉTAPE DE CHOIX INITIAL (3 Branches : 1 Principale + 2 Variantes à jouer sur l'échiquier) -->
+      <div v-if="currentMode === 'initial_choice'" class="exercise-viewer-layout animate-fade-in">
         <div class="chessboard-container">
           <Chessboard
             key="posi-initial-board"
@@ -11,34 +11,10 @@
             :shapes="parsedData.initialShapes"
             :orientation="parsedData.orientation"
             :player-color="parsedData.orientation"
-            :view-only="true"
+            :view-only="isInitialChoiceSolved"
             @board-created="onInitialBoardCreated"
+            @move="handleInitialMove"
           />
-        </div>
-
-        <div class="learning-side-panel">
-          <div class="learning-instruction-bar">
-            <span>Trouve le bon plan</span>
-          </div>
-
-          <ion-card class="exercise-card">
-            <ion-card-content>
-              <div class="qcm-choices">
-                <ion-button
-                  v-for="(choix, index) in initialChoicesList"
-                  :key="index"
-                  expand="block"
-                  fill="solid"
-                  :color="couleurBoutonInitial(choix, index)"
-                  :disabled="isInitialChoiceSolved"
-                  class="choice-btn"
-                  @click="selectionnerChoixInitial(choix, index)"
-                >
-                  {{ choix.label }}
-                </ion-button>
-              </div>
-            </ion-card-content>
-          </ion-card>
         </div>
       </div>
 
@@ -233,8 +209,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue';
 import {
-  IonCard,
-  IonCardContent,
   IonButton,
   IonIcon,
 } from '@ionic/vue';
@@ -372,12 +346,33 @@ const parsedData = computed<PosiPlanData>(() => {
 type ModeType = 'initial_choice' | 'variant_view' | 'main_branch';
 const currentMode = ref<ModeType>('initial_choice');
 
+const normalizeSanForMatch = (san?: string): string =>
+  (san || '').replace(/[+#x=!?]/g, '').trim();
+
+const findMatchingChoiceBySan = <T extends { san?: string }>(
+  choices: T[],
+  moveSan?: string
+): T | undefined => {
+  const playedSanRaw = (moveSan || '').replace(/[+#!?]/g, '').trim();
+  const playedSanClean = normalizeSanForMatch(moveSan);
+
+  return (
+    choices.find((c) => {
+      const choiceSanRaw = (c.san || '').replace(/[+#!?]/g, '').trim();
+      return Boolean(playedSanRaw && choiceSanRaw && choiceSanRaw === playedSanRaw);
+    }) ||
+    choices.find((c) => {
+      const choiceSanClean = normalizeSanForMatch(c.san);
+      return Boolean(playedSanClean && choiceSanClean && choiceSanClean === playedSanClean);
+    })
+  );
+};
+
 // ==========================================
 // 1. ÉTAT DU CHOIX INITIAL
 // ==========================================
 const initialBoardApi = ref<BoardCore | null>(null);
 const initialChoicesList = computed(() => parsedData.value.initialChoices);
-const selectedInitialChoiceIndex = ref<number | null>(null);
 const isInitialChoiceSolved = ref(false);
 const initialFeedback = ref<CardFeedback | null>(null);
 
@@ -389,22 +384,22 @@ const onInitialBoardCreated = (api: BoardCore) => {
   }
 };
 
-const couleurBoutonInitial = (choix: PosiPlanVariantChoice, index: number): string => {
-  if (selectedInitialChoiceIndex.value === null) {
-    return 'primary';
+const resetInitialBoardPosition = () => {
+  if (
+    currentMode.value !== 'initial_choice' ||
+    isInitialChoiceSolved.value ||
+    !initialBoardApi.value
+  ) {
+    return;
   }
-  if (isInitialChoiceSolved.value && choix.isMain) {
-    return 'success';
+  initialBoardApi.value.setPosition(parsedData.value.initialFen);
+  initialBoardApi.value.setShapes(parsedData.value.initialShapes || []);
+  if (typeof initialBoardApi.value.redraw === 'function') {
+    initialBoardApi.value.redraw(true);
   }
-  if (selectedInitialChoiceIndex.value === index && !choix.isMain) {
-    return 'warning';
-  }
-  return 'primary';
 };
 
-const selectionnerChoixInitial = (choix: PosiPlanVariantChoice, index: number) => {
-  selectedInitialChoiceIndex.value = index;
-
+const selectionnerChoixInitial = (choix: PosiPlanVariantChoice) => {
   if (choix.isMain) {
     // Bon plan initial sélectionné
     isInitialChoiceSolved.value = true;
@@ -412,14 +407,6 @@ const selectionnerChoixInitial = (choix: PosiPlanVariantChoice, index: number) =
       type: 'success',
       message: choix.explanation || 'Bravo ! C\'est le meilleur plan.',
     };
-
-    if (initialBoardApi.value && choix.san) {
-      try {
-        initialBoardApi.value.move(choix.san);
-      } catch (err) {
-        console.warn('Erreur coup initial sur échiquier:', err);
-      }
-    }
   } else {
     // Variante alternative sélectionnée -> bascule en mode exploration
     activeVariant.value = choix;
@@ -428,6 +415,23 @@ const selectionnerChoixInitial = (choix: PosiPlanVariantChoice, index: number) =
     nextTick(() => {
       syncVariantBoardPosition();
     });
+  }
+};
+
+const handleInitialMove = (move: Move) => {
+  if (isInitialChoiceSolved.value || currentMode.value !== 'initial_choice') return;
+
+  const matchedChoix = findMatchingChoiceBySan(initialChoicesList.value, move.san);
+  if (matchedChoix) {
+    selectionnerChoixInitial(matchedChoix);
+  } else {
+    initialFeedback.value = {
+      type: 'warning',
+      message: 'Ce coup ne fait pas partie des plans envisagés. Réessaie !',
+    };
+    setTimeout(() => {
+      resetInitialBoardPosition();
+    }, 800);
   }
 };
 
@@ -521,16 +525,10 @@ const viewVariantNext = () => {
 
 const retournerAuChoixInitial = () => {
   currentMode.value = 'initial_choice';
-  selectedInitialChoiceIndex.value = null;
   activeVariant.value = null;
+  initialFeedback.value = null;
   nextTick(() => {
-    if (initialBoardApi.value) {
-      initialBoardApi.value.setPosition(parsedData.value.initialFen);
-      initialBoardApi.value.setShapes(parsedData.value.initialShapes || []);
-      if (typeof initialBoardApi.value.redraw === 'function') {
-        initialBoardApi.value.redraw(true);
-      }
-    }
+    resetInitialBoardPosition();
   });
 };
 
@@ -680,9 +678,6 @@ const resetMainQcmBoardPosition = (stage: PosiPlanQcmStage, stageIndex: number) 
   }
 };
 
-const normalizeSanForMatch = (san?: string): string =>
-  (san || '').replace(/[+#x=!?]/g, '').trim();
-
 const validerChoixMainQcm = (choix: PosiPlanQcmChoice, stage: PosiPlanQcmStage, stageIndex: number) => {
   if (isMainQcmSolved.value) return;
 
@@ -709,18 +704,7 @@ const handleMainQcmMove = (move: Move) => {
   if (!stage || stage.type !== 'qcm') return;
 
   const stageIndex = mainBranchStageIndex.value;
-  const playedSanRaw = (move.san || '').replace(/[+#!?]/g, '').trim();
-  const playedSanClean = normalizeSanForMatch(move.san);
-
-  const matchedChoix =
-    stage.choices.find((c) => {
-      const choiceSanRaw = (c.san || '').replace(/[+#!?]/g, '').trim();
-      return Boolean(playedSanRaw && choiceSanRaw && choiceSanRaw === playedSanRaw);
-    }) ||
-    stage.choices.find((c) => {
-      const choiceSanClean = normalizeSanForMatch(c.san);
-      return Boolean(playedSanClean && choiceSanClean && choiceSanClean === playedSanClean);
-    });
+  const matchedChoix = findMatchingChoiceBySan(stage.choices, move.san);
 
   if (matchedChoix) {
     validerChoixMainQcm(matchedChoix, stage, stageIndex);

@@ -85,9 +85,9 @@ describe( 'TypePosiPlan.vue', () => {
 		expect( headerState.value.stepBadgeText ).toBe( 'Étape 1 / 4' );
 		expect( wrapper.text() ).toContain( 'Étape 1 / 4' );
 
-		// Vérifie la présence des 3 boutons de choix initial
-		const choiceBtns = wrapper.findAll( '.choice-btn' );
-		expect( choiceBtns ).toHaveLength( 3 );
+		// Vérifie l'absence des boutons de choix (coup à jouer directement sur l'échiquier)
+		expect( wrapper.findAll( '.choice-btn' ) ).toHaveLength( 0 );
+		expect( wrapper.findComponent( { name: 'EgChessboard' } ).exists() ).toBe( true );
 
 		// Vérifie SeriesCardFooter
 		const footer = wrapper.findComponent( { name: 'SeriesCardFooter' } );
@@ -106,14 +106,9 @@ describe( 'TypePosiPlan.vue', () => {
 			},
 		} );
 
-		// Clic sur la variante Rd5 (Td5 en français)
-		const choiceBtns = wrapper.findAll( '.choice-btn' );
-		const variantBtn = choiceBtns.find(
-			( b ) => b.text().includes( 'Td5' ) || b.text().includes( 'Rd5' )
-		);
-		expect( variantBtn ).toBeDefined();
-
-		await variantBtn!.trigger( 'click' );
+		// Coup correspondant à la variante Rd5 sur l'échiquier
+		const initialBoard = wrapper.findComponent( { name: 'EgChessboard' } );
+		await initialBoard.vm.$emit( 'move', { from: 'd1', to: 'd5', san: 'Rd5' } );
 		await wrapper.vm.$nextTick();
 
 		// On est maintenant en mode variante
@@ -129,9 +124,9 @@ describe( 'TypePosiPlan.vue', () => {
 		await returnBtn.trigger( 'click' );
 		await wrapper.vm.$nextTick();
 
-		// On est revenu au choix initial
-		expect( wrapper.text() ).toContain( 'Trouve le bon plan' );
-		expect( wrapper.findAll( '.choice-btn' ) ).toHaveLength( 3 );
+		// On est revenu au choix initial (sans boutons de choix)
+		expect( wrapper.findComponent( { name: 'EgChessboard' } ).exists() ).toBe( true );
+		expect( wrapper.findAll( '.choice-btn' ) ).toHaveLength( 0 );
 	} );
 
 	test( 'sélectionner le bon plan valide le choix initial et permet d’avancer sur la branche principale', async () => {
@@ -155,18 +150,18 @@ describe( 'TypePosiPlan.vue', () => {
 			},
 		} );
 
-		// Clic sur le bon coup initial (Ce2 en français)
-		const choiceBtns = wrapper.findAll( '.choice-btn' );
-		const correctBtn = choiceBtns.find(
-			( b ) => b.text().includes( 'Ce2' ) || b.text().includes( 'Ne2' )
-		);
-		expect( correctBtn ).toBeDefined();
+		// Coup hors propositions sur l'échiquier
+		const initialBoard = wrapper.findComponent( { name: 'EgChessboard' } );
+		await initialBoard.vm.$emit( 'move', { from: 'a3', to: 'a4', san: 'a4' } );
+		await wrapper.vm.$nextTick();
+		const footer = wrapper.findComponent( { name: 'SeriesCardFooter' } );
+		expect( footer.props( 'feedback' )?.type ).toBe( 'warning' );
 
-		await correctBtn!.trigger( 'click' );
+		// Bon coup initial (Ne2) sur l'échiquier
+		await initialBoard.vm.$emit( 'move', { from: 'c1', to: 'e2', san: 'Ne2' } );
 		await wrapper.vm.$nextTick();
 
 		// SeriesCardFooter doit être résolu
-		const footer = wrapper.findComponent( { name: 'SeriesCardFooter' } );
 		expect( footer.props( 'isSolved' ) ).toBe( true );
 		expect( footer.props( 'feedback' )?.type ).toBe( 'success' );
 
@@ -199,14 +194,9 @@ describe( 'TypePosiPlan.vue', () => {
 			},
 		} );
 
-		// 1. Choix initial (Ce2)
-		const correctInitialBtn = wrapper
-			.findAll( '.choice-btn' )
-			.find(
-				( b ) =>
-					b.text().includes( 'Ce2' ) || b.text().includes( 'Ne2' )
-			);
-		await correctInitialBtn!.trigger( 'click' );
+		// 1. Choix initial (Ne2) joué sur l'échiquier
+		const initialBoard = wrapper.findComponent( { name: 'EgChessboard' } );
+		await initialBoard.vm.$emit( 'move', { from: 'c1', to: 'e2', san: 'Ne2' } );
 		await wrapper.vm.$nextTick();
 
 		await wrapper.find( '.next-card-btn' ).trigger( 'click' );

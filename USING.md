@@ -142,9 +142,9 @@ L'onglet **Apprentissage** (`/tabs/apprentissage`) présente trois pôles :
         - Saisie d'une étude PGN complète dans le CMS auteur (partie avec choix initial, variantes explorables et commentaires).
         - **Choix Initial & Exploration des Variantes** :
           - Dès la position initiale, présentation d'un choix clé parmi 3 options : le coup principal et deux variantes alternatives.
-          - L'échiquier affiche la position de départ (FEN) ainsi que les flèches et formes d'annotation initiales (`[%cal]`, `[%csl]`).
-          - Barre d'instruction *« Trouve le bon plan »* et boutons de choix au format français avec notation SAN entre parenthèses (ex : *« Cavalier c1 en e2 (Ce2) »*, *« Tour d1 en d5 (Td5) »*).
-          - Si l'apprenant clique sur une variante alternative : bascule en mode exploration de la variante avec boutons de navigation PGN (*Début*, *Précédent*, *Suivant*), surbrillance du dernier coup, restitution des flèches et commentaires du coup courant, et bouton d'action proéminent **« ⬅️ Retourner au choix initial »** pour réexaminer la position de départ.
+          - L'échiquier affiche la position de départ (FEN) ainsi que les flèches et formes d'annotation initiales (`[%cal]`, `[%csl]`), sans panneau latéral de 3 boutons : l'apprenant joue directement son coup sur l'échiquier.
+          - Si l'apprenant joue une variante alternative sur l'échiquier : bascule en mode exploration de la variante avec boutons de navigation PGN (*Début*, *Précédent*, *Suivant*), surbrillance du dernier coup, restitution des flèches et commentaires du coup courant, et bouton d'action proéminent **« ⬅️ Retourner au choix initial »** pour réexaminer la position de départ.
+          - Si l'apprenant joue un coup hors propositions : avertissement et réinitialisation de l'échiquier.
         - **Déroulement de la Branche Principale** :
           - Dès le bon plan initial sélectionné, l'étape est validée dans le `SeriesCardFooter` (feedback vert) et l'apprenant avance sur la branche principale.
           - Enchaînement séquentiel des réponses adverses et des étapes QCM sur les décisions clés suivantes (avec surbrillance du dernier coup joué en navigation PGN et à l'entrée de chaque QCM), avec jeu direct du coup sur l'échiquier sans affichage des 3 boutons de choix :
