@@ -6,6 +6,11 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- **Footer des séries (`SeriesCardFooter.vue`, `_shared.scss`, `TypeParcours.vue`, `OrderViewer.vue`, `CapOuPasCapViewer.vue`, `SeriesCardFooter.spec.ts`) — Texte d'attente centré & bouton `RAZ` de réinitialisation d'étape** :
+  - Centrage de l'indication d'attente (`.pending-hint-centered`) entre le badge d'étape et la zone d'action tant que la carte courante n'est pas résolue.
+  - Ajout de la prop `showReset` et de l'événement `@reset` affichant un bouton contour neutre `RAZ` (`color="medium"`, icône `refresh`) à droite du footer pour remettre à zéro l'étape courante sans perdre la progression de la série.
+  - Activation sur le Type 9 (*Parkour*, hors variante `traces`), le Type 11 (*Class'échecs* / `OrderViewer`) et les variantes interactives sur échiquier du Type 14 (*Cap ou pas Cap ?* : `clic`, `move`, `setup`).
+
 - **Type 14 (Cap ou pas Cap) — Dédoublonnage du commentaire PGN du premier coup (`CapOuPasCapViewer.vue`, `TypeCapOuPasCap.spec.ts`)** :
   - Exclusion du coup principal (`idx === 0`) lors de la collecte des commentaires sur les variantes du premier coup (`game.moves.children`) afin d'éviter qu'un commentaire attaché au premier coup (ex. `1... d4 { ... }`) soit ajouté une seconde fois lors du parcours de la ligne principale.
 

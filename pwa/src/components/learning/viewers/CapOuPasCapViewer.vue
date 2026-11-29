@@ -276,7 +276,9 @@
       :isSolved="isCardSolved"
       :feedback="feedback"
       :pendingHint="pendingHintTexte"
+      :showReset="canResetBoard"
       @next="passerCarteSuivante"
+      @reset="initCardState"
     />
   </div>
 </template>
@@ -397,6 +399,10 @@ const resolvedVariante = computed<'qcm_multiple' | 'qcm_oui_non' | 'move' | 'not
   if (v === 'qcm') return 'qcm_oui_non';
   if (v === 'qcm_multiple' || v === 'qcm_oui_non' || v === 'move' || v === 'notation' || v === 'clic' || v === 'setup') return v;
   return 'qcm_oui_non';
+});
+
+const canResetBoard = computed<boolean>(() => {
+  return resolvedVariante.value === 'clic' || resolvedVariante.value === 'move' || resolvedVariante.value === 'setup';
 });
 
 const modeClic = computed<'cibles' | 'materiel' | 'prises_meilleur_coup'>(() => {

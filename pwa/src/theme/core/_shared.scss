@@ -316,6 +316,23 @@
   text-overflow: ellipsis;
 }
 
+.pending-hint-centered {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.reset-card-btn {
+  --border-radius: 6px;
+  --padding-start: 8px;
+  --padding-end: 8px;
+  font-weight: 600;
+  font-size: 0.78rem;
+  height: 28px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
 .animate-fade-in {
   animation: fadeIn 0.2s ease-in-out;
 }

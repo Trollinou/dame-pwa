@@ -82,9 +82,11 @@
       :isSolved="isSolved"
       :feedback="footerFeedback"
       :pendingHint="pendingHint"
+      :showReset="true"
       badgePrefix="Étape"
       :finishText="'Terminer l\'exercice'"
       @next="emit('success')"
+      @reset="initOrder"
     />
   </div>
 </template>

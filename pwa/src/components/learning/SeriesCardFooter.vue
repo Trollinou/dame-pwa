@@ -70,39 +70,58 @@
         </ion-badge>
 
         <!-- Zone d'action interactive -->
-        <div class="action-zone">
-          <ion-button
-            v-if="isSolved"
-            :color="isLastCard ? 'success' : 'primary'"
-            size="small"
-            fill="solid"
-            :disabled="disabled"
-            class="next-card-btn animate-fade-in"
-            :title="disabled ? disabledHint : buttonLabel"
-            @click="!disabled && emit('next')"
-          >
-            <span>{{ buttonLabel }}</span>
-            <ion-icon slot="end" :icon="isLastCard ? checkmarkCircleOutline : arrowForwardOutline" />
-          </ion-button>
+        <template v-if="isSolved">
+          <div class="action-zone">
+            <ion-button
+              :color="isLastCard ? 'success' : 'primary'"
+              size="small"
+              fill="solid"
+              :disabled="disabled"
+              class="next-card-btn animate-fade-in"
+              :title="disabled ? disabledHint : buttonLabel"
+              @click="!disabled && emit('next')"
+            >
+              <span>{{ buttonLabel }}</span>
+              <ion-icon slot="end" :icon="isLastCard ? checkmarkCircleOutline : arrowForwardOutline" />
+            </ion-button>
+          </div>
+        </template>
 
-          <!-- Bouton d'action directe quand non-résolu (ex: vidéo ou étape passive) -->
-          <ion-button
-            v-else-if="showActionButtonWhenUnsolved"
-            :color="actionButtonColor || 'primary'"
-            size="small"
-            fill="solid"
-            :disabled="disabled"
-            class="next-card-btn animate-fade-in"
-            @click="!disabled && emit('action')"
-          >
-            <span>{{ actionButtonText }}</span>
-            <ion-icon slot="end" :icon="checkmarkCircleOutline" />
-          </ion-button>
+        <!-- Bouton d'action directe quand non-résolu (ex: vidéo ou étape passive) -->
+        <template v-else-if="showActionButtonWhenUnsolved">
+          <div class="action-zone">
+            <ion-button
+              :color="actionButtonColor || 'primary'"
+              size="small"
+              fill="solid"
+              :disabled="disabled"
+              class="next-card-btn animate-fade-in"
+              @click="!disabled && emit('action')"
+            >
+              <span>{{ actionButtonText }}</span>
+              <ion-icon slot="end" :icon="checkmarkCircleOutline" />
+            </ion-button>
+          </div>
+        </template>
 
-          <span v-else class="pending-hint">
+        <template v-else>
+          <span class="pending-hint pending-hint-centered" :title="pendingHintText">
             {{ pendingHintText }}
           </span>
-        </div>
+          <ion-button
+            v-if="showReset"
+            fill="outline"
+            size="small"
+            color="medium"
+            class="reset-card-btn animate-fade-in"
+            title="Remise à zéro"
+            aria-label="Remise à zéro"
+            @click="emit('reset')"
+          >
+            <ion-icon slot="start" :icon="refreshOutline" />
+            <span>RAZ</span>
+          </ion-button>
+        </template>
       </template>
     </div>
     </div>
@@ -117,7 +136,8 @@ import {
   arrowForwardOutline,
   checkmarkCircleOutline,
   alertCircleOutline,
-  listOutline
+  listOutline,
+  refreshOutline
 } from 'ionicons/icons';
 import { useExerciseNavigation } from '@/composables/learning/useExerciseNavigation';
 import { fireExerciseCelebration } from '@/composables/learning/useCelebration';
@@ -145,6 +165,7 @@ const props = withDefaults(
     actionButtonColor?: string;
     isAlreadyCompleted?: boolean;
     hideFeedback?: boolean;
+    showReset?: boolean;
   }>(),
   {
     disabled: false,
@@ -159,13 +180,15 @@ const props = withDefaults(
     actionButtonText: 'Valider',
     actionButtonColor: 'primary',
     isAlreadyCompleted: false,
-    hideFeedback: false
+    hideFeedback: false,
+    showReset: false
   }
 );
 
 const emit = defineEmits<{
   (e: 'next'): void;
   (e: 'action'): void;
+  (e: 'reset'): void;
 }>();
 
 const exerciseNav = useExerciseNavigation();

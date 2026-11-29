@@ -21,8 +21,10 @@
       :isSolved="isSolved"
       :feedback="feedback"
       :pendingHint="pendingHint"
+      :showReset="currentParcours.variante !== 'traces'"
       :nextText="indexCourant < totalParcours - 1 ? 'Parkour suivant' : 'Terminer l\'exercice'"
       @next="passerParcoursSuivant"
+      @reset="reinitialiserParcours"
     />
   </div>
 </template>
@@ -168,6 +170,11 @@ const handleFeedback = (fb: CardFeedback | null) => {
 
 const handleSolved = () => {
   isSolved.value = true;
+};
+
+const reinitialiserParcours = () => {
+  feedback.value = null;
+  viewerRef.value?.resetPosition();
 };
 
 const passerParcoursSuivant = () => {

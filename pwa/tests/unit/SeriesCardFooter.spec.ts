@@ -374,4 +374,36 @@ describe( 'SeriesCardFooter.vue', () => {
 
 		expect( wrapper.find( '.feedback-row' ).exists() ).toBe( false );
 	} );
+
+	test( 'affiche le bouton RAZ et émet reset au clic quand showReset est true et isSolved est false', async () => {
+		const wrapper = mount( SeriesCardFooter, {
+			props: {
+				currentCard: 1,
+				totalCards: 3,
+				isSolved: false,
+				showReset: true,
+			},
+		} );
+
+		const resetBtn = wrapper.find( '.reset-card-btn' );
+		expect( resetBtn.exists() ).toBe( true );
+		expect( resetBtn.text() ).toBe( 'RAZ' );
+		expect( wrapper.find( '.pending-hint-centered' ).exists() ).toBe( true );
+
+		await resetBtn.trigger( 'click' );
+		expect( wrapper.emitted( 'reset' )?.length ).toBe( 1 );
+	} );
+
+	test( 'masque le bouton RAZ quand isSolved est true', () => {
+		const wrapper = mount( SeriesCardFooter, {
+			props: {
+				currentCard: 1,
+				totalCards: 3,
+				isSolved: true,
+				showReset: true,
+			},
+		} );
+
+		expect( wrapper.find( '.reset-card-btn' ).exists() ).toBe( false );
+	} );
 } );
