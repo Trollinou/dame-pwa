@@ -184,12 +184,14 @@ import { useRouter } from 'vue-router';
 import { useAgendaStore, type AgendaEvent } from '@/stores/agenda';
 import { useBenevolatStore, type Benevolat } from '@/stores/benevolat';
 import { useNewsStore, type Post } from '@/stores/news';
+import { useIsTabletLandscape } from '@/composables/core/useIsTabletLandscape';
 
 const authStore = useAuthStore();
 const router = useRouter();
 const agendaStore = useAgendaStore();
 const benevolatStore = useBenevolatStore();
 const newsStore = useNewsStore();
+const { isTabletLandscape } = useIsTabletLandscape();
 
 const latestPosts = computed(() => newsStore.posts.slice(0, 3));
 const isLoadingNews = computed(() => newsStore.isLoading);
@@ -401,20 +403,38 @@ const isToday = (event: AgendaEvent): boolean => {
   return startDate === todayStr.value;
 };
 
-const goToNews = (id: number) => router.push(`/news/${id}`);
-const goToAgenda = (id: number) => router.push(`/agenda/${id}`);
+const goToNews = (id: number) => {
+  if (isTabletLandscape.value) {
+    router.push({ path: '/tabs/agenda', query: { tab: 'actualites', id: String(id) } });
+    return;
+  }
+  router.push(`/news/${id}`);
+};
+
+const goToAgenda = (id: number) => {
+  if (isTabletLandscape.value) {
+    router.push({ path: '/tabs/agenda', query: { tab: 'agenda', id: String(id) } });
+    return;
+  }
+  router.push(`/agenda/${id}`);
+};
+
 const goToBenevolat = (id: number) => {
   if (authStore.adminMode) {
     router.push(`/admin/benevolat/${id}`);
+    return;
+  }
+  if (isTabletLandscape.value) {
+    router.push({ path: '/tabs/agenda', query: { tab: 'benevolat', id: String(id) } });
+    return;
+  }
+  if (authStore.isAuthenticated) {
+    router.push(`/benevolat/participation/${id}`);
   } else {
-    if (authStore.isAuthenticated) {
-      router.push(`/benevolat/participation/${id}`);
-    } else {
-      router.push({ 
-        path: '/login', 
-        query: { message: 'Identification requise pour proposer votre aide.' } 
-      });
-    }
+    router.push({ 
+      path: '/login', 
+      query: { message: 'Identification requise pour proposer votre aide.' } 
+    });
   }
 };
 

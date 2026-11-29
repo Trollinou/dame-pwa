@@ -6,6 +6,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- **Accueil Public — Ouverture en vue 1/3–2/3 sur ordinateur (`PublicHomePage.vue`, `LeClubPage.vue`, `ActualitesSegmentView.vue`, `AgendaSegmentView.vue`, `BenevolatSegmentView.vue`)** :
+  - Redirection depuis `PublicHomePage.vue` vers `/tabs/agenda?tab=...&id=...` lorsque `isTabletLandscape` est actif (actualités, événements de l'agenda et appels à bénévoles hors mode admin).
+  - Lecture des paramètres `tab` et `id` dans `LeClubPage.vue` avec bascule automatique de l'agenda en mode liste, transmission de `initialSelectedId` aux segments et réinitialisation dans `onIonViewDidLeave`.
+  - Pré-sélection de l'élément ciblé dans `ActualitesSegmentView.vue`, `AgendaSegmentView.vue` (avec défilement sur l'item) et `BenevolatSegmentView.vue` dès que les données sont disponibles.
+
+- **Navigation par onglets (`TabsPage.vue`) — Correction erreur `Tab with id: "undefined"`** :
+  - Restauration de l'attribut `href` sur les `<ion-tab-button>` et passage de `handleTabClick` en phase de capture (`@click.capture`) afin d'éviter le déclenchement interne d'`ionTabButtonClick` avant `ionRouter.navigate(..., 'root', 'replace')`.
+
 - **Onglet Tournois (`LeClub`) & colonnes Gutenberg (`TournoisSegmentView.vue`, `_shared.scss`)** :
   - Ajout de `:detail="false"` sur les éléments `<ion-item button>` de la liste des tournois dans `TournoisSegmentView.vue` afin de supprimer le double chevron `>` généré par Ionic.
   - Masquage des colonnes Gutenberg vides ou ne contenant qu'un spacer (`.wp-block-stackable-spacer:only-child`, `.wp-block-spacer:only-child`) dans `_shared.scss` afin d'éviter une zone vide sur la droite et d'étendre la colonne principale sur toute la largeur.

@@ -79,7 +79,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import {
   IonSpinner,
   IonList,
@@ -129,6 +129,7 @@ const props = defineProps<{
   events: AgendaEvent[];
   isLoading: boolean;
   todayStr: string;
+  initialSelectedId?: number | null;
 }>();
 
 const emit = defineEmits<{
@@ -137,6 +138,7 @@ const emit = defineEmits<{
 }>();
 
 const selectedEventId = ref<number | null>(null);
+const pendingInitialId = ref<number | null>(props.initialSelectedId ?? null);
 
 const filteredEvents = computed(() => {
   // En vue liste : exclure formellement tout événement passé (seuls les événements en cours ou futurs sont conservés)
@@ -171,10 +173,24 @@ const selectedEvent = computed(() => {
   return filteredEvents.value.find((e) => e.id === selectedEventId.value) || null;
 });
 
+const applyPendingSelection = (): boolean => {
+  if (!pendingInitialId.value) return false;
+  const target = filteredEvents.value.find((e) => e.id === pendingInitialId.value);
+  if (!target) return false;
+  selectedEventId.value = target.id;
+  pendingInitialId.value = null;
+  nextTick(() => {
+    document.getElementById('event-' + target.id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  return true;
+};
+
 /**
  * Sélectionne le premier événement de la liste (le plus proche chronologiquement)
  */
 const autoSelectUpcomingOrCurrent = () => {
+  if (applyPendingSelection()) return;
+
   if (filteredEvents.value.length === 0) {
     selectedEventId.value = null;
     return;
@@ -243,6 +259,17 @@ const getEventPrimaryColor = (event: AgendaEvent): string => {
   }
   return '#3880ff';
 };
+
+watch(
+  () => props.initialSelectedId,
+  (newId) => {
+    pendingInitialId.value = newId ?? null;
+    if (newId) {
+      applyPendingSelection();
+    }
+  },
+  { immediate: true }
+);
 
 watch(filteredEvents, () => {
   if (isTabletLandscape.value) {

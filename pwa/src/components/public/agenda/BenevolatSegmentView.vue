@@ -174,6 +174,7 @@ const hasBadges = (benevolat: Benevolat, includeUnread: boolean): boolean => {
 const props = defineProps<{
   searchQuery: string;
   todayStr: string;
+  initialSelectedId?: number | null;
 }>();
 
 const emit = defineEmits<{
@@ -181,6 +182,7 @@ const emit = defineEmits<{
 }>();
 
 const selectedBenevolatId = ref<number | null>(null);
+const pendingInitialId = ref<number | null>(props.initialSelectedId ?? null);
 
 const filteredBenevolats = computed(() => {
   if (!props.searchQuery.trim()) return benevolatStore.benevolats;
@@ -210,7 +212,22 @@ const selectedBenevolat = computed(() => {
   return filteredBenevolats.value.find((b) => b.id === selectedBenevolatId.value) || null;
 });
 
+const applyPendingSelection = (): boolean => {
+  if (!pendingInitialId.value) return false;
+  const all = [...openBenevolats.value, ...finishedBenevolats.value];
+  const target = all.find((b) => b.id === pendingInitialId.value);
+  if (!target) return false;
+  selectedBenevolatId.value = target.id;
+  if (isTabletLandscape.value) {
+    unreadStore.markBenevolatAsSeen(target.id, target.modified);
+  }
+  pendingInitialId.value = null;
+  return true;
+};
+
 const autoSelectFirst = () => {
+  if (applyPendingSelection()) return;
+
   const all = [...openBenevolats.value, ...finishedBenevolats.value];
   if (all.length > 0) {
     const exists = all.some((b) => b.id === selectedBenevolatId.value);
@@ -258,6 +275,17 @@ const formatBenevolatDates = (benevolat: Benevolat): string => {
 
   return `${firstDate} - ${lastDate} (${data.length} jours)`;
 };
+
+watch(
+  () => props.initialSelectedId,
+  (newId) => {
+    pendingInitialId.value = newId ?? null;
+    if (newId) {
+      applyPendingSelection();
+    }
+  },
+  { immediate: true }
+);
 
 watch(filteredBenevolats, () => {
   if (isTabletLandscape.value) {

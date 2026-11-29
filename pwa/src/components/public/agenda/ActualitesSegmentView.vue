@@ -78,6 +78,7 @@ const { isTabletLandscape } = useIsTabletLandscape();
 
 const props = defineProps<{
   searchQuery: string;
+  initialSelectedId?: number | null;
 }>();
 
 const emit = defineEmits<{
@@ -85,6 +86,7 @@ const emit = defineEmits<{
 }>();
 
 const selectedPostId = ref<number | null>(null);
+const pendingInitialId = ref<number | null>(props.initialSelectedId ?? null);
 
 const filteredNews = computed(() => {
   if (!props.searchQuery.trim()) return newsStore.posts;
@@ -99,8 +101,22 @@ const selectedPost = computed(() => {
   return filteredNews.value.find((p) => p.id === selectedPostId.value) || null;
 });
 
+const applyPendingSelection = (): boolean => {
+  if (!pendingInitialId.value) return false;
+  const target = filteredNews.value.find((p) => p.id === pendingInitialId.value);
+  if (!target) return false;
+  selectedPostId.value = target.id;
+  if (isTabletLandscape.value) {
+    unreadStore.markNewsAsSeen(target.id, target.modified);
+  }
+  pendingInitialId.value = null;
+  return true;
+};
+
 // Sélectionne automatiquement le 1er article si aucun sélectionné ou filtre modifié
 const autoSelectFirst = () => {
+  if (applyPendingSelection()) return;
+
   if (filteredNews.value.length > 0) {
     const exists = filteredNews.value.some((p) => p.id === selectedPostId.value);
     if (!exists) {
@@ -134,6 +150,17 @@ const formatDate = (dateString: string): string => {
     year: 'numeric'
   });
 };
+
+watch(
+  () => props.initialSelectedId,
+  (newId) => {
+    pendingInitialId.value = newId ?? null;
+    if (newId) {
+      applyPendingSelection();
+    }
+  },
+  { immediate: true }
+);
 
 watch(filteredNews, () => {
   if (isTabletLandscape.value) {

@@ -86,6 +86,7 @@
           <ActualitesSegmentView
             v-if="selectedSegment === 'actualites'"
             :search-query="searchQuery"
+            :initial-selected-id="requestedNewsId"
             @go-to-news-detail="goToNewsDetail"
           />
 
@@ -97,6 +98,7 @@
             :events="events"
             :is-loading="isLoading"
             :today-str="todayStr"
+            :initial-selected-id="requestedAgendaId"
             @go-to-detail="goToDetail"
             @retry="agendaStore.fetchAgenda()"
           />
@@ -115,6 +117,7 @@
             v-else-if="selectedSegment === 'benevolat'"
             :search-query="searchQuery"
             :today-str="todayStr"
+            :initial-selected-id="requestedBenevolatId"
             @view-benevolat="viewBenevolat"
           />
         </KeepAlive>
@@ -139,7 +142,8 @@ import {
   IonBadge,
   IonButtons,
   IonButton,
-  onIonViewWillEnter
+  onIonViewWillEnter,
+  onIonViewDidLeave
 } from '@ionic/vue';
 import { listOutline, calendarOutline, checkboxOutline } from 'ionicons/icons';
 import { useRouter, useRoute } from 'vue-router';
@@ -173,6 +177,9 @@ const { selectedSegment, searchQuery, pageTitle, searchPlaceholder, onSegmentCha
 const contentRef = ref();
 const todayStr = agendaStore.getTodayLocal();
 const tournamentError = ref<string | null>(null);
+const requestedNewsId = ref<number | null>(null);
+const requestedAgendaId = ref<number | null>(null);
+const requestedBenevolatId = ref<number | null>(null);
 
 const hasUnreadInCurrentSegment = computed(() => {
   if (selectedSegment.value === 'actualites') {
@@ -312,8 +319,25 @@ onIonViewWillEnter(async () => {
     selectedSegment.value = route.query.tab as string;
   }
 
+  const rawId = route.query.id;
+  const parsedId = typeof rawId === 'string' ? Number(rawId) : NaN;
+  const hasTargetId = !Number.isNaN(parsedId) && parsedId > 0;
+
+  if (hasTargetId) {
+    if (selectedSegment.value === 'actualites') {
+      requestedNewsId.value = parsedId;
+    } else if (selectedSegment.value === 'agenda') {
+      requestedAgendaId.value = parsedId;
+      if (agendaViewMode.value !== 'list') {
+        changeAgendaViewMode('list');
+      }
+    } else if (selectedSegment.value === 'benevolat') {
+      requestedBenevolatId.value = parsedId;
+    }
+  }
+
   if (selectedSegment.value === 'agenda') {
-    if (events.value.length > 0) {
+    if (events.value.length > 0 && !hasTargetId) {
       scrollToCurrentEvent();
     }
     try {
@@ -321,10 +345,18 @@ onIonViewWillEnter(async () => {
     } catch (err) {
       console.error('Erreur chargement agenda:', err);
     } finally {
-      scrollToCurrentEvent();
+      if (!hasTargetId) {
+        scrollToCurrentEvent();
+      }
     }
   } else {
     loadTabContent();
   }
+});
+
+onIonViewDidLeave(() => {
+  requestedNewsId.value = null;
+  requestedAgendaId.value = null;
+  requestedBenevolatId.value = null;
 });
 </script>
