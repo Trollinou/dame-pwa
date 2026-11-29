@@ -6,6 +6,11 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- **Page Profil & Personnalisation de l'échiquier sur ordinateur (`ProfilePage.vue`, `ChessThemeCustomizer.vue`, `_public-components.scss`)** :
+  - Passage en grille 2 colonnes sur ordinateur (`>= 992px`, `max-width: 1120px`) avec en-tête compact horizontal, panneaux d'identité/administration/système à gauche et panneau de personnalisation sticky à droite ; centrage de l'état non connecté (`max-width: 500px`).
+  - Dépliage automatique de `ChessThemeCustomizer.vue` sur ordinateur (`>= 992px`), prévisualisation de l'échiquier plafonnée à `max-width: 340px`, et affichage de 5 lignes visibles (`180px`) dans les rouleaux sans modifier la vue mobile.
+  - Correction de la molette souris (`@wheel.prevent` par pas unitaire `±1` avec accumulation) et du clic direct sur les éléments des rouleaux (`selectWheelIndex` protégé contre l'interruption du défilement fluide).
+
 - **Navigation Apprentissage & Pile Back (`router/index.ts`, `TabsPage.vue`, `CoursPage.vue`, `ContenuPage.vue`, `ApprentissageCoursListPage.vue`)** :
   - Rattachement des contenus pédagogiques (`ContenuPage.vue`) sous `/tabs/apprentissage/contenu/:id` (avec redirection rétrocompatible depuis `/contenu/:id`) afin d'unifier toute la navigation Apprentissage dans un seul `IonRouterOutlet`.
   - Réinitialisation de la pile de navigation (`ionRouter.navigate(targetPath, 'root', 'replace')`) sans attribut `href` sur les `<ion-tab-button>` dans `TabsPage.vue`, supprimant le flash visuel lors du retour sur l'onglet Apprentissage et garantissant l'absence de bouton Back sur les écrans racines des onglets.

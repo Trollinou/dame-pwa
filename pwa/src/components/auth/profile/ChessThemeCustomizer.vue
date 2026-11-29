@@ -45,7 +45,8 @@
           <div 
             ref="pieceScrollEl"
             class="wheel-scroll-col"
-            @scroll="onPieceScroll"
+            @scroll="onWheelScroll('piece')"
+            @wheel.prevent="onMouseWheel('piece', $event)"
           >
             <div class="wheel-padding-top"></div>
             <div
@@ -53,7 +54,7 @@
               :key="option.id"
               class="wheel-item"
               :class="{ 'is-active': stagedPieceSet === option.id }"
-              @click="scrollToPieceIndex(index)"
+              @click="selectWheelIndex('piece', index)"
             >
               {{ option.label }}
             </div>
@@ -66,7 +67,8 @@
           <div 
             ref="themeScrollEl"
             class="wheel-scroll-col"
-            @scroll="onThemeScroll"
+            @scroll="onWheelScroll('theme')"
+            @wheel.prevent="onMouseWheel('theme', $event)"
           >
             <div class="wheel-padding-top"></div>
             <div
@@ -74,7 +76,7 @@
               :key="option.id"
               class="wheel-item"
               :class="{ 'is-active': stagedBoardTheme === option.id }"
-              @click="scrollToThemeIndex(index)"
+              @click="selectWheelIndex('theme', index)"
             >
               {{ option.label }}
             </div>
@@ -163,7 +165,8 @@ import {
 
 const chessPreferences = useChessPreferencesStore();
 
-const isExpanded = ref(false);
+const isDesktopViewport = () => typeof window !== 'undefined' && window.innerWidth >= 992;
+const isExpanded = ref(isDesktopViewport());
 
 const currentPieceLabel = computed(() => {
   return pieceOptions.find(p => p.id === (chessPreferences.pieceSet || 'cburnett'))?.label || 'CBurnett';
@@ -199,61 +202,110 @@ const themeScrollEl = ref<HTMLElement | null>(null);
 const stagedPieceSet = ref<PieceSet>(chessPreferences.pieceSet || 'cburnett');
 const stagedBoardTheme = ref<BoardTheme>(chessPreferences.boardTheme || 'brown');
 
-const scrollToPieceIndex = (index: number, smooth = true) => {
-  if (pieceScrollEl.value) {
-    pieceScrollEl.value.scrollTo({
-      top: index * ITEM_HEIGHT,
-      behavior: smooth ? 'smooth' : 'auto'
-    });
+type WheelKind = 'piece' | 'theme';
+
+const scrollToWheelIndex = (kind: WheelKind, index: number, smooth = true) => {
+  const el = kind === 'piece' ? pieceScrollEl.value : themeScrollEl.value;
+  if (!el) return;
+  el.scrollTo({
+    top: index * ITEM_HEIGHT,
+    behavior: smooth ? 'smooth' : 'auto'
+  });
+};
+
+const scrollToPieceIndex = (index: number, smooth = true) => scrollToWheelIndex('piece', index, smooth);
+const scrollToThemeIndex = (index: number, smooth = true) => scrollToWheelIndex('theme', index, smooth);
+
+const wheelState: Record<WheelKind, {
+  scrollTimeout: ReturnType<typeof setTimeout> | null;
+  programmaticTimeout: ReturnType<typeof setTimeout> | null;
+  isProgrammatic: boolean;
+  wheelDelta: number;
+  lastWheelStepAt: number;
+}> = {
+  piece: { scrollTimeout: null, programmaticTimeout: null, isProgrammatic: false, wheelDelta: 0, lastWheelStepAt: 0 },
+  theme: { scrollTimeout: null, programmaticTimeout: null, isProgrammatic: false, wheelDelta: 0, lastWheelStepAt: 0 }
+};
+
+const selectWheelIndex = (kind: WheelKind, index: number, smooth = true) => {
+  const state = wheelState[kind];
+  if (kind === 'piece') {
+    const clamped = Math.max(0, Math.min(pieceOptions.length - 1, index));
+    const opt = pieceOptions[clamped];
+    if (opt) stagedPieceSet.value = opt.id;
+    index = clamped;
+  } else {
+    const clamped = Math.max(0, Math.min(themeOptions.length - 1, index));
+    const opt = themeOptions[clamped];
+    if (opt) stagedBoardTheme.value = opt.id;
+    index = clamped;
+  }
+
+  if (state.scrollTimeout) clearTimeout(state.scrollTimeout);
+  if (state.programmaticTimeout) clearTimeout(state.programmaticTimeout);
+  state.isProgrammatic = true;
+  scrollToWheelIndex(kind, index, smooth);
+  state.programmaticTimeout = setTimeout(() => {
+    state.isProgrammatic = false;
+  }, 300);
+};
+
+const onWheelScroll = (kind: WheelKind) => {
+  const el = kind === 'piece' ? pieceScrollEl.value : themeScrollEl.value;
+  if (!el) return;
+  const state = wheelState[kind];
+  if (state.isProgrammatic) return;
+
+  const rawIndex = Math.round(el.scrollTop / ITEM_HEIGHT);
+  if (kind === 'piece') {
+    const clamped = Math.max(0, Math.min(pieceOptions.length - 1, rawIndex));
+    const opt = pieceOptions[clamped];
+    if (opt && stagedPieceSet.value !== opt.id) {
+      stagedPieceSet.value = opt.id;
+    }
+    if (state.scrollTimeout) clearTimeout(state.scrollTimeout);
+    state.scrollTimeout = setTimeout(() => {
+      scrollToWheelIndex('piece', clamped, true);
+    }, 120);
+  } else {
+    const clamped = Math.max(0, Math.min(themeOptions.length - 1, rawIndex));
+    const opt = themeOptions[clamped];
+    if (opt && stagedBoardTheme.value !== opt.id) {
+      stagedBoardTheme.value = opt.id;
+    }
+    if (state.scrollTimeout) clearTimeout(state.scrollTimeout);
+    state.scrollTimeout = setTimeout(() => {
+      scrollToWheelIndex('theme', clamped, true);
+    }, 120);
   }
 };
 
-const scrollToThemeIndex = (index: number, smooth = true) => {
-  if (themeScrollEl.value) {
-    themeScrollEl.value.scrollTo({
-      top: index * ITEM_HEIGHT,
-      behavior: smooth ? 'smooth' : 'auto'
-    });
-  }
-};
+const onMouseWheel = (kind: WheelKind, event: WheelEvent) => {
+  const state = wheelState[kind];
+  const now = Date.now();
+  if (now - state.lastWheelStepAt < 90) return;
 
-let pieceScrollTimeout: ReturnType<typeof setTimeout> | null = null;
-const onPieceScroll = () => {
-  if (!pieceScrollEl.value) return;
-  const scrollTop = pieceScrollEl.value.scrollTop;
-  const index = Math.round(scrollTop / ITEM_HEIGHT);
-  const clampedIndex = Math.max(0, Math.min(pieceOptions.length - 1, index));
-  const option = pieceOptions[clampedIndex];
-  if (option && stagedPieceSet.value !== option.id) {
-    stagedPieceSet.value = option.id;
-  }
+  state.wheelDelta += event.deltaY;
+  if (Math.abs(state.wheelDelta) < 20) return;
 
-  if (pieceScrollTimeout) clearTimeout(pieceScrollTimeout);
-  pieceScrollTimeout = setTimeout(() => {
-    scrollToPieceIndex(clampedIndex, true);
-  }, 120);
-};
+  const step = state.wheelDelta > 0 ? 1 : -1;
+  state.wheelDelta = 0;
+  state.lastWheelStepAt = now;
 
-let themeScrollTimeout: ReturnType<typeof setTimeout> | null = null;
-const onThemeScroll = () => {
-  if (!themeScrollEl.value) return;
-  const scrollTop = themeScrollEl.value.scrollTop;
-  const index = Math.round(scrollTop / ITEM_HEIGHT);
-  const clampedIndex = Math.max(0, Math.min(themeOptions.length - 1, index));
-  const option = themeOptions[clampedIndex];
-  if (option && stagedBoardTheme.value !== option.id) {
-    stagedBoardTheme.value = option.id;
-  }
+  const currentIdx = kind === 'piece'
+    ? pieceOptions.findIndex(p => p.id === stagedPieceSet.value)
+    : themeOptions.findIndex(t => t.id === stagedBoardTheme.value);
 
-  if (themeScrollTimeout) clearTimeout(themeScrollTimeout);
-  themeScrollTimeout = setTimeout(() => {
-    scrollToThemeIndex(clampedIndex, true);
-  }, 120);
+  selectWheelIndex(kind, Math.max(0, currentIdx) + step, true);
 };
 
 onMounted(() => {
   stagedPieceSet.value = chessPreferences.pieceSet || 'cburnett';
   stagedBoardTheme.value = chessPreferences.boardTheme || 'brown';
+
+  if (isExpanded.value) {
+    preloadAllPieceSets();
+  }
 
   nextTick(() => {
     const pieceIdx = pieceOptions.findIndex(p => p.id === stagedPieceSet.value);

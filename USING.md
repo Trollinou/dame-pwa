@@ -306,15 +306,15 @@ L'onglet **Apprentissage** (`/tabs/apprentissage`) présente trois pôles :
 
 ## Module Profil & Personnalisation de l'Échiquier
 
-Dans l'onglet **Profil** (lorsque l'utilisateur est connecté), un panneau dépliable (accordéon) permet de personnaliser l'apparence de l'échiquier pour l'ensemble de la PWA :
+Dans l'onglet **Profil** (lorsque l'utilisateur est connecté), un panneau dépliable (accordéon sur mobile, déplié automatiquement dans la colonne de droite sur ordinateur `>= 992px` en grille 2 colonnes) permet de personnaliser l'apparence de l'échiquier pour l'ensemble de la PWA :
 
 1. **Panneau Dépliable & Résumé en Direct** :
-   - En état replié, affiche le style actif en cours (ex. *« Style actif : CBurnett • Bois Classique »*).
-   - Un clic sur l'en-tête déplie les contrôles et l'échiquier sans encombrer la page.
+   - En état replié (mobile), affiche le style actif en cours (ex. *« Style actif : CBurnett • Bois Classique »*).
+   - Un clic sur l'en-tête déplie/replie les contrôles et l'échiquier sans encombrer la page.
 2. **Sélecteur de Pièces (Rouleau Wheel-Picker)** :
-   - Rouleau rotatif présentant les 10 styles vectoriels disponibles : *CBurnett* (défaut), *Mérida*, *Alpha*, *Cardinal*, *Dubrovny*, *Fantasy*, *Firi*, *Maestro*, *Tatiana*, *Staunty*.
+   - Rouleau rotatif (3 lignes visibles sur mobile, 5 lignes sur ordinateur avec molette 1 par 1 et clic direct sur chaque option) présentant les 10 styles vectoriels disponibles : *CBurnett* (défaut), *Mérida*, *Alpha*, *Cardinal*, *Dubrovny*, *Fantasy*, *Firi*, *Maestro*, *Tatiana*, *Staunty*.
 3. **Sélecteur de Fond d'Échiquier (Rouleau Wheel-Picker)** :
-   - Rouleau rotatif présentant les 9 nuances et textures d'arrière-plan : *Brown (Bois)* (défaut), *Bleu Acier*, *Vert Tournoi*, *Style IC*, *Gris Ardoise*, *Violet Lilas*, *Noyer Chaud*, *Bois Veiné HD*, *Érable Doré*.
+   - Rouleau rotatif (3 lignes sur mobile, 5 lignes sur ordinateur avec molette 1 par 1 et clic direct) présentant les 9 nuances et textures d'arrière-plan : *Brown (Bois)* (défaut), *Bleu Acier*, *Vert Tournoi*, *Style IC*, *Gris Ardoise*, *Violet Lilas*, *Noyer Chaud*, *Bois Veiné HD*, *Érable Doré*.
 4. **Prévisualisation en Temps Réel & Préchargement Fluide** :
    - Échiquier complet en position initiale monté à la demande (`v-if="isExpanded"`, `defineAsyncComponent`) et actualisé instantanément selon la combinaison sélectionnée, évitant de charger le moteur d'échiquier (`chess-vendor`) tant que l'accordéon reste replié.
    - À l'ouverture de l'accordéon, l'application précharge de manière transparente les 10 feuilles de style vectorielles (mises en cache via Workbox `pwa-chess-pieces-cache`) pour que le défilement des rouleaux reste instantané sans aucun temps de chargement visible. Sur le reste des écrans (jeu, exercices, analyse), seul le jeu de pièces réellement sélectionné est chargé en mémoire (économie de 96.5% de CSS).

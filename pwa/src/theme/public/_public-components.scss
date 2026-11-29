@@ -369,6 +369,23 @@
    4. Profil Joueur & Personnalisation (ProfilePage, ChessThemeCustomizer)
    ========================================================================== */
 
+.profile-page-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.profile-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.profile-side-col {
+  width: 100%;
+}
+
 .profile-header {
   display: flex;
   flex-direction: column;
@@ -396,6 +413,12 @@
     margin: 0 0 6px 0;
     font-size: 13px;
   }
+}
+
+.profile-header-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .admin-access-content {
@@ -707,6 +730,7 @@
 
 .board-wrapper {
   width: 100%;
+  max-width: 340px;
   aspect-ratio: 1 / 1;
   background: #f0d9b5;
   box-shadow: var(--dame-card-shadow, 0 4px 12px rgba(0, 0, 0, 0.08));
@@ -731,6 +755,79 @@
 .secondary-actions-row {
   display: flex;
   justify-content: center;
+}
+
+@media (min-width: 992px) {
+  .profile-page-shell {
+    max-width: 500px;
+    margin: 0 auto;
+    padding-top: 8px;
+  }
+
+  .profile-page-shell--auth {
+    max-width: 1120px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 440px);
+    gap: 20px;
+    align-items: start;
+
+    .profile-main-col {
+      grid-column: 1;
+    }
+
+    .system-panel {
+      grid-column: 1;
+    }
+
+    .profile-side-col {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      position: sticky;
+      top: 16px;
+    }
+  }
+
+  .profile-header {
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+    gap: 16px;
+    margin: 0;
+    padding: 16px 20px;
+    background: var(--ion-card-background, var(--ion-item-background, #fff));
+    border-radius: var(--dame-card-radius, 14px);
+    border: var(--dame-card-border);
+    box-shadow: var(--dame-card-shadow, 0 2px 8px rgba(0, 0, 0, 0.04));
+
+    .avatar-container {
+      margin-bottom: 0;
+      flex-shrink: 0;
+    }
+
+    .avatar-icon {
+      font-size: 64px;
+    }
+  }
+
+  .profile-header-info {
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .chess-theme-customizer {
+    .wheel-columns-container {
+      height: 180px;
+    }
+
+    .wheel-padding-top,
+    .wheel-padding-bottom {
+      height: 72px;
+    }
+
+    .wheel-highlight-lens {
+      top: 72px;
+    }
+  }
 }
 
 /* ==========================================================================

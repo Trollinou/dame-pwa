@@ -58,8 +58,9 @@ Extension WordPress et Application Web Progressive (PWA) Ionic/Vue pour l'associ
 
 ## Profil & Personnalisation
 
-- Composant `ChessThemeCustomizer.vue` avec double rouleau rotatif (`wheel-picker`) pour manipuler et choisir les styles de pièces et fonds d'échiquier.
-- Échiquier de prévisualisation réactif en position initiale.
+- Disposition adaptative de `ProfilePage.vue` : colonne unique sur mobile, grille 2 colonnes (`>= 992px`, `max-width: 1120px`) sur ordinateur avec en-tête compact horizontal et panneau de personnalisation sticky à droite (état non connecté centré sur `500px`).
+- Composant `ChessThemeCustomizer.vue` avec double rouleau rotatif (`wheel-picker`) : 3 lignes sur mobile, 5 lignes sur ordinateur avec dépliage automatique, sélection directe au clic et défilement molette 1 par 1.
+- Échiquier de prévisualisation réactif en position initiale (`max-width: 340px`).
 - Sauvegarde locale persistante des préférences utilisateur répercutée sur tous les viewers d'exercices, cours, analyse et jeu.
 
 ## Modèle d'Architecture Découplé (CMS ROI / Moteur Runtime PWA)
