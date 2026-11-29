@@ -298,4 +298,56 @@ describe( 'useAuthStore — SDK 1.2.0 & 2FA', () => {
 			).toHaveLength( 2 );
 		} );
 	} );
+
+	test( 'logout sets isAuthenticated to false immediately, clears storage even if SDK logout fails, and navigates after cleanup', async () => {
+		await app.runWithContext( async () => {
+			localStorage.setItem( 'dame:jwt', 'active-jwt-token-123456' );
+			localStorage.setItem( 'dame:refresh_token', 'active-refresh-token' );
+			localStorage.setItem(
+				'dame_user',
+				JSON.stringify( { name: 'Test User', email: 'test@exemple.fr', roles: [ 'subscriber' ] } )
+			);
+			localStorage.setItem(
+				'dame_selected_identity',
+				JSON.stringify( { id: 'member-1', type: 'member', member_id: 1, name: 'Test User' } )
+			);
+
+			const authStore = useAuthStore();
+			expect( authStore.isAuthenticated ).toBe( true );
+
+			const pushSpy = vi
+				.spyOn( router, 'push' )
+				.mockResolvedValue( undefined as never );
+			const consoleWarnSpy = vi
+				.spyOn( console, 'warn' )
+				.mockImplementation( () => {} );
+
+			let rejectSdkLogout!: ( _reason?: unknown ) => void;
+			vi.spyOn( authStore.jwtSdk, 'logout' ).mockImplementation(
+				() =>
+					new Promise( ( _, reject ) => {
+						rejectSdkLogout = reject;
+					} )
+			);
+
+			const logoutPromise = authStore.logout();
+
+			// Immédiatement avant même la résolution du SDK : isAuthenticated doit être false et la navigation ne doit pas encore avoir eu lieu.
+			expect( authStore.isAuthenticated ).toBe( false );
+			expect( pushSpy ).not.toHaveBeenCalled();
+
+			rejectSdkLogout( new Error( 'Network error' ) );
+			await logoutPromise;
+
+			expect( authStore.isAuthenticated ).toBe( false );
+			expect( authStore.user ).toBeNull();
+			expect( authStore.selectedIdentity ).toBeNull();
+			expect( localStorage.getItem( 'dame:jwt' ) ).toBeNull();
+			expect( localStorage.getItem( 'dame:refresh_token' ) ).toBeNull();
+			expect( localStorage.getItem( 'dame_user' ) ).toBeNull();
+			expect( localStorage.getItem( 'dame_selected_identity' ) ).toBeNull();
+			expect( pushSpy ).toHaveBeenCalledWith( '/tabs/home' );
+			expect( consoleWarnSpy ).toHaveBeenCalled();
+		} );
+	} );
 } );

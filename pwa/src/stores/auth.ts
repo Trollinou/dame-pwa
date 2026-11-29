@@ -77,14 +77,6 @@ export const useAuthStore = defineStore(
 		const isAuthState = ref( false );
 
 		const clearLocalSessionState = () => {
-			try {
-				queryClient.clear();
-			} catch ( e ) {
-				console.warn(
-					"Erreur lors de l'effacement du QueryClient:",
-					e
-				);
-			}
 			token.value = '';
 			isAuthState.value = false;
 			twoFactorChallenge.value = null;
@@ -94,6 +86,14 @@ export const useAuthStore = defineStore(
 			localStorage.removeItem( 'dame_jwt_token' );
 			localStorage.removeItem( 'dame_user' );
 			localStorage.removeItem( 'dame_selected_identity' );
+			try {
+				queryClient.clear();
+			} catch ( e ) {
+				console.warn(
+					"Erreur lors de l'effacement du QueryClient:",
+					e
+				);
+			}
 			useAgendaStore().clearData();
 			useContactStore().clearData();
 			useDashboardStore().clearData();
@@ -143,8 +143,7 @@ export const useAuthStore = defineStore(
 		const isAuthenticated = computed(
 			() =>
 				isAuthState.value ||
-				( !! token.value && token.value.length > 10 ) ||
-				jwtSdk.isAuthenticated()
+				( !! token.value && token.value.length > 10 )
 		);
 
 		const userRoles = computed( () => {
@@ -477,9 +476,20 @@ export const useAuthStore = defineStore(
 		};
 
 		const logout = async () => {
-			clearLocalSessionState();
-			router.push( '/tabs/home' );
-			await jwtSdk.logout();
+			// Couper immédiatement l'état réactif d'authentification avant tout nettoyage
+			// ou navigation afin d'empêcher les requêtes TanStack Query de partir en 401.
+			isAuthState.value = false;
+			token.value = '';
+			try {
+				await jwtSdk.logout();
+			} catch ( e ) {
+				console.warn( 'Erreur lors de la déconnexion SDK:', e );
+			} finally {
+				clearLocalSessionState();
+				localStorage.removeItem( 'dame:jwt' );
+				localStorage.removeItem( 'dame:refresh_token' );
+				router.push( '/tabs/home' );
+			}
 		};
 
 		let isSessionValidating = false;
