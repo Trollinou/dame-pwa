@@ -1,5 +1,6 @@
 import type { DrawShape, Key } from 'eg-chessboard';
 import { LoopTracker } from '@/utils/parsers/LoopTracker';
+import { parseFenPieces } from '@/utils/chess/fenUtils';
 
 export interface ParcoursBoardApi {
 	getPieces: () => Array< {
@@ -8,6 +9,7 @@ export interface ParcoursBoardApi {
 		[ key: string ]: unknown;
 	} >;
 	isSquareAttacked: ( _square: Key, _color: 'white' | 'black' ) => boolean;
+	getFen?: () => string;
 	setPosition?: ( _fen: string ) => void;
 	setShapes?: ( _shapes: DrawShape[] ) => void;
 	[ key: string ]: unknown;
@@ -17,6 +19,7 @@ export interface ParcoursMoveContext {
 	from: Key;
 	to: Key;
 	fenDepart: string;
+	fenBeforeMove?: string;
 	couleurJoueur: 'white' | 'black';
 	caseDepart: string;
 	caseArrivee: string;
@@ -53,6 +56,43 @@ function isRedSquare( square: string, shapes: DrawShape[] ): boolean {
 			s.orig?.toLowerCase() === sq &&
 			( ! s.dest || s.dest.toLowerCase() === sq )
 	);
+}
+
+function validateOccupiedSquare(
+	ctx: ParcoursMoveContext
+): ParcoursMoveResult | null {
+	const fenToCheck = ctx.fenBeforeMove ?? ctx.fenDepart;
+	if ( ! fenToCheck ) {
+		return null;
+	}
+
+	const target = ctx.to.toLowerCase();
+	if ( target === ctx.from.toLowerCase() ) {
+		return null;
+	}
+
+	// En mode boucle sans fenBeforeMove, la case de départ dans fenDepart contenait la pièce du joueur avant qu'elle ne parte.
+	if (
+		! ctx.fenBeforeMove &&
+		ctx.isLoop &&
+		ctx.caseDepart &&
+		target === ctx.caseDepart.toLowerCase()
+	) {
+		return null;
+	}
+
+	const isOccupied = parseFenPieces( fenToCheck ).some(
+		( p ) => p.square.toLowerCase() === target
+	);
+	if ( isOccupied ) {
+		return {
+			valid: false,
+			isFinished: false,
+			errorMessage: 'Case déjà occupée !',
+		};
+	}
+
+	return null;
 }
 
 function validateStealthConstraints(
@@ -110,6 +150,11 @@ const standardVariant: ParcoursVariant = {
 			? `Déplace ta pièce jusqu'à la case ${ caseArrivee.toUpperCase() } en évitant les cases rouges.`
 			: "Rejoins la case d'arrivée verte.",
 	validateMove: ( ctx ) => {
+		const occupiedError = validateOccupiedSquare( ctx );
+		if ( occupiedError ) {
+			return occupiedError;
+		}
+
 		if ( isRedSquare( ctx.to, ctx.shapes ) ) {
 			return {
 				valid: false,
@@ -204,6 +249,11 @@ const stealthVariant: ParcoursVariant = {
 			? 'Contourne la pièce adverse en restant hors de sa portée pour revenir à ta case de départ.'
 			: `Évite les cases surveillées par les pièces adverses pour atteindre ${ caseArrivee.toUpperCase() }.`,
 	validateMove: ( ctx ) => {
+		const occupiedError = validateOccupiedSquare( ctx );
+		if ( occupiedError ) {
+			return occupiedError;
+		}
+
 		const constraintError = validateStealthConstraints( ctx );
 		if ( constraintError ) {
 			return constraintError;
@@ -264,6 +314,11 @@ const developpementVariant: ParcoursVariant = {
 	getPendingHint: () =>
 		'Déplace ta pièce vers la bonne case de développement sans passer par une case attaquée.',
 	validateMove: ( ctx ) => {
+		const occupiedError = validateOccupiedSquare( ctx );
+		if ( occupiedError ) {
+			return occupiedError;
+		}
+
 		const constraintError = validateStealthConstraints( ctx );
 		if ( constraintError ) {
 			return constraintError;

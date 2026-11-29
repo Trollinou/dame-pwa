@@ -687,13 +687,13 @@ describe( 'TypeParcours.vue', () => {
 		// Case rouge autorisée en développement (non considérée comme case piégée)
 		const redRes = dev.validateMove( {
 			from: 'e1',
-			to: 'd5',
+			to: 'c4',
 			fenDepart:
 				'8/p3pp1p/1p1p2p1/3P4/4P3/1P5P/P4PP1/4N3 w - - 0 1',
 			couleurJoueur: 'white',
 			caseDepart: 'e1',
 			caseArrivee: '',
-			shapes: [ ...altShapes, { orig: 'd5', brush: 'red' } ],
+			shapes: [ ...altShapes, { orig: 'c4', brush: 'red' } ],
 			boardApi: mockBoardAttacked,
 		} );
 		expect( redRes.valid ).toBe( true );
@@ -853,5 +853,99 @@ describe( 'TypeParcours.vue', () => {
 				{ orig: 'f7', dest: 'h8', brush: 'blue' },
 			] )
 		);
+	} );
+
+	test( 'forbids moving onto occupied squares (friendly or opponent) in standard, stealth and developpement, but allows captures in pacman', () => {
+		const mockBoardApi: ParcoursBoardApi = {
+			getPieces: () => [],
+			isSquareAttacked: () => false,
+		};
+
+		// Cavalier blanc en c3, pion noir en e4 (adverse), pion blanc en d5 (ami)
+		const fenWithPieces = '8/8/8/3P4/4p3/2N5/8/8 w - - 0 1';
+
+		for ( const variantId of [ 'standard', 'stealth', 'developpement' ] ) {
+			const variant = getParcoursVariant( variantId );
+
+			const opponentSquareResult = variant.validateMove( {
+				from: 'c3',
+				to: 'e4',
+				fenDepart: fenWithPieces,
+				fenBeforeMove: fenWithPieces,
+				couleurJoueur: 'white',
+				caseDepart: 'c3',
+				caseArrivee: 'h8',
+				shapes: [],
+				boardApi: mockBoardApi,
+			} );
+			expect( opponentSquareResult.valid ).toBe( false );
+			expect( opponentSquareResult.errorMessage ).toBe(
+				'Case déjà occupée !'
+			);
+
+			const friendlySquareResult = variant.validateMove( {
+				from: 'c3',
+				to: 'd5',
+				fenDepart: fenWithPieces,
+				fenBeforeMove: fenWithPieces,
+				couleurJoueur: 'white',
+				caseDepart: 'c3',
+				caseArrivee: 'h8',
+				shapes: [],
+				boardApi: mockBoardApi,
+			} );
+			expect( friendlySquareResult.valid ).toBe( false );
+			expect( friendlySquareResult.errorMessage ).toBe(
+				'Case déjà occupée !'
+			);
+		}
+
+		// Pacman autorise toujours la capture d'une pièce adverse
+		const pacman = getParcoursVariant( 'pacman' );
+		const pacmanCaptureResult = pacman.validateMove( {
+			from: 'c3',
+			to: 'e4',
+			fenDepart: fenWithPieces,
+			fenBeforeMove: fenWithPieces,
+			couleurJoueur: 'white',
+			caseDepart: 'c3',
+			caseArrivee: 'h8',
+			shapes: [],
+			boardApi: mockBoardApi,
+		} );
+		expect( pacmanCaptureResult.valid ).toBe( true );
+	} );
+
+	test( 'TypeParcours rejects move onto an occupied intermediate square in stealth variant', async () => {
+		const config = {
+			consigne: 'Atteins h8.',
+			series: [
+				{
+					variante: 'stealth',
+					description: 'Atteins h8 sans capturer.',
+					fen_depart: '8/8/8/8/4q3/2N5/8/8 w - - 0 1',
+					couleur_joueur: 'white' as const,
+					case_depart: 'c3',
+					case_arrivee: 'h8',
+					shapes: [],
+				},
+			],
+		};
+
+		const wrapper = mount( TypeParcours, {
+			global: {
+				plugins: [ [ VueQueryPlugin, { queryClient } ] ],
+			},
+			props: {
+				id: 906,
+				config,
+			},
+		} );
+
+		// Tentative de déplacement c3 -> e4 (occupé par la dame noire)
+		await wrapper.find( '.mock-move-btn-target' ).trigger( 'click' );
+		await wrapper.vm.$nextTick();
+
+		expect( wrapper.text() ).toContain( 'Case déjà occupée !' );
 	} );
 } );

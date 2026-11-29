@@ -76,6 +76,7 @@ const boardApi = ref<ParcoursBoardApi | null>(null);
 const boardKey = ref(0);
 const selectedPieceRole = ref<string | null>(null);
 const loopTracker = ref<LoopTracker | null>(null);
+const currentFen = ref('');
 
 const tracesPieces = [
   { role: 'k', cgClass: 'king', label: 'Roi' },
@@ -209,6 +210,7 @@ const expectedPieceRole = computed(() => {
 
 const resetPosition = () => {
   selectedPieceRole.value = null;
+  currentFen.value = effectiveFen.value;
   if (loopTracker.value) {
     loopTracker.value.reset();
   }
@@ -242,6 +244,14 @@ watch(
     }
   },
   { deep: true }
+);
+
+watch(
+  effectiveFen,
+  (newFen) => {
+    currentFen.value = newFen;
+  },
+  { immediate: true }
 );
 
 watch(
@@ -289,6 +299,7 @@ const handleMove = (move: Move) => {
     from: move.from as Key,
     to: move.to as Key,
     fenDepart: props.fenDepart,
+    fenBeforeMove: currentFen.value || effectiveFen.value,
     couleurJoueur: props.couleurJoueur,
     caseDepart: props.caseDepart || '',
     caseArrivee:
@@ -323,7 +334,10 @@ const handleMove = (move: Move) => {
     return;
   }
 
-  // Coup valide intermédiaire
+  // Coup valide intermédiaire : mettre à jour la position courante connue
+  if (typeof boardApi.value.getFen === 'function') {
+    currentFen.value = boardApi.value.getFen() || currentFen.value;
+  }
   emit('feedback', null);
 };
 

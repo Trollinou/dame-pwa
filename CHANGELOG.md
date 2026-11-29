@@ -6,6 +6,10 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- **Type 9 (Parkour) — Interdiction des cases déjà occupées (`parcoursVariants.ts`, `ParcoursViewer.vue`, `TypeParcours.spec.ts`, `README.md`, `USING.md`)** :
+  - Ajout de `validateOccupiedSquare()` dans `parcoursVariants.ts` (via `parseFenPieces` et `fenBeforeMove`) pour interdire de déplacer une pièce sur une case déjà occupée (alliée ou adverse) dans les variantes `standard`, `stealth` et `developpement`, tout en préservant la capture de pièces adverses dans `pacman`.
+  - Suivi de la position courante `currentFen` dans `ParcoursViewer.vue` avant chaque coup afin de valider les déplacements multi-coups (y compris le retour à la case de départ en mode boucle).
+
 - **Type 6 (Associ'Plan) — Passage obligatoire par le PGN du dernier plan (`TypeAssociPlan.vue`, `TypeAssociPlan.spec.ts`)** :
   - Remplacement de `:isSolved="phase === 'preview'"` par `:isSolved="false"` + `:showActionButtonWhenUnsolved="phase === 'preview'"` et `@action="startPgnPhase"` sur `SeriesCardFooter` afin d'empêcher `isFinalCompleted` de valider prématurément l'exercice sur le dernier plan avant le visionnage complet de son PGN.
 
