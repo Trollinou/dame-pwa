@@ -30,6 +30,7 @@
                 v-for="item in filteredTournaments"
                 :key="item.id"
                 button
+                :detail="false"
                 @click="handleTournamentClick(item)"
                 :class="['dame-list-item', { 'is-active': isTabletLandscape && item.object_id === selectedTournamentId }]"
               >

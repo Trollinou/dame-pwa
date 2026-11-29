@@ -6,6 +6,10 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- **Onglet Tournois (`LeClub`) & colonnes Gutenberg (`TournoisSegmentView.vue`, `_shared.scss`)** :
+  - Ajout de `:detail="false"` sur les éléments `<ion-item button>` de la liste des tournois dans `TournoisSegmentView.vue` afin de supprimer le double chevron `>` généré par Ionic.
+  - Masquage des colonnes Gutenberg vides ou ne contenant qu'un spacer (`.wp-block-stackable-spacer:only-child`, `.wp-block-spacer:only-child`) dans `_shared.scss` afin d'éviter une zone vide sur la droite et d'étendre la colonne principale sur toute la largeur.
+
 - **Type 9 (Parkour) — Interdiction des cases déjà occupées (`parcoursVariants.ts`, `ParcoursViewer.vue`, `TypeParcours.spec.ts`, `README.md`, `USING.md`)** :
   - Ajout de `validateOccupiedSquare()` dans `parcoursVariants.ts` (via `parseFenPieces` et `fenBeforeMove`) pour interdire de déplacer une pièce sur une case déjà occupée (alliée ou adverse) dans les variantes `standard`, `stealth` et `developpement`, tout en préservant la capture de pièces adverses dans `pacman`.
   - Suivi de la position courante `currentFen` dans `ParcoursViewer.vue` avant chaque coup afin de valider les déplacements multi-coups (y compris le retour à la case de départ en mode boucle).

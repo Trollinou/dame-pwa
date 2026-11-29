@@ -584,6 +584,12 @@
       flex: 1 1 0;
       min-width: 0;
 
+      &:empty,
+      &:has(> .wp-block-stackable-spacer:only-child),
+      &:has(> .wp-block-spacer:only-child) {
+        display: none;
+      }
+
       @media (max-width: 781px) {
         flex-basis: 100%;
       }
