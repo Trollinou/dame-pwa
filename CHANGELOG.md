@@ -6,6 +6,8 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.14.6] - 2026-11-29
+
 - **Types 7 (La Marche du Héros) & 11 (Class'échecs) — Glisser-déposer visuel avec tuile flottante et réorganisation en direct (`useBoardDragReorder.ts`, `OrderViewer.vue`, `TypeMarcheHeros.vue`, `_learning-components.scss`, `README.md`, `USING.md`)** :
   - Détection géométrique des emplacements initiaux de la grille (`slotRects`, avec repli `document.elementFromPoint` sous JSDOM) permettant d'insérer à n'importe quelle position (y compris avant la première tuile) sans oscillation pendant les transitions.
   - Ajout d'une tuile flottante téléportée sur `body` (`.learning-board-card--floating`) suivant le pointeur en temps réel et affichant son numéro cible dynamique dans le badge.
