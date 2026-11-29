@@ -6,6 +6,9 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- **Type 14 (Cap ou pas Cap) — Dédoublonnage du commentaire PGN du premier coup (`CapOuPasCapViewer.vue`, `TypeCapOuPasCap.spec.ts`)** :
+  - Exclusion du coup principal (`idx === 0`) lors de la collecte des commentaires sur les variantes du premier coup (`game.moves.children`) afin d'éviter qu'un commentaire attaché au premier coup (ex. `1... d4 { ... }`) soit ajouté une seconde fois lors du parcours de la ligne principale.
+
 ## [1.14.5] - 2026-11-28
 
 - **Type 7 (La Marche du Héros) — Conteneur échiquier du replay post-résolution (`TypeMarcheHeros.vue`)** :

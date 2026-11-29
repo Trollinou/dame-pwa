@@ -602,8 +602,9 @@ const currentPgnData = computed<ParsedPgnData>(() => {
 
       // Extraction de toutes les variantes au premier coup
       if (game.moves && game.moves.children.length > 0) {
-        for (const child of game.moves.children) {
-          if (Array.isArray(child.data.comments)) {
+        for (const [idx, child] of game.moves.children.entries()) {
+          // Le coup principal (idx === 0) est traité dans la boucle suivante sur la ligne principale.
+          if (idx > 0 && Array.isArray(child.data.comments)) {
             allComments.push(...child.data.comments);
           }
           if (pos) {

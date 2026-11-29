@@ -294,6 +294,39 @@ describe( 'TypeCapOuPasCap.vue', () => {
 		vi.useRealTimers();
 	} );
 
+	test( 'ne duplique pas le commentaire PGN du premier coup en variante QCM Oui/Non', async () => {
+		const pgnWithMoveComment = `[Event "EA_Matérialité_DéplacementDesPièces: EA_Niv1_M_CB-2_CapOuPasCap_Prise en passant (QCM Oui/non)"]
+[FEN "rnbqkb1r/ppp1pppp/5n2/3p4/4P3/3P1N2/PPP2PPP/RNBQKB1R b KQkq - 0 1"]
+[SetUp "1"]
+
+1... d4 { Non ! Le pion noir avait déjà bougé avant de deux cases et maintenant, il bouge d’une seule case. La prise en passant ne fonctionne donc pas. } { [%csl Rd4,Ge4][%cal Re4d5] } *`;
+
+		const config = {
+			consigne: 'Cap ou pas cap ?',
+			variante: 'qcm_oui_non',
+			question: 'La prise en passant est-elle possible ?',
+			exercices: [ { pgn: pgnWithMoveComment, reponse_oui_non: false } ],
+		};
+
+		const wrapper = mount( TypeCapOuPasCap, {
+			props: {
+				config,
+				id: 14024,
+			},
+			global: {
+				plugins: [ createPinia(), [ VueQueryPlugin, { queryClient } ] ],
+			},
+		} );
+
+		const nonBtn = wrapper.find( '.toggle-btn--non' );
+		await nonBtn.trigger( 'click' );
+
+		const expectedText =
+			'Non ! Le pion noir avait déjà bougé avant de deux cases et maintenant, il bouge d’une seule case. La prise en passant ne fonctionne donc pas.';
+		const matches = wrapper.text().split( expectedText ).length - 1;
+		expect( matches ).toBe( 1 );
+	} );
+
 	test( 'gère la validation d’une variante QCM Multiple avec plusieurs propositions', async () => {
 		const config = {
 			consigne: 'Évaluez les possibilités de roque.',
