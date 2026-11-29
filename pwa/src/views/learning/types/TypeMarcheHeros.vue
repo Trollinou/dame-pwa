@@ -28,16 +28,15 @@
         <span>Fais glisser chaque carte à sa bonne position chronologique.</span>
       </div>
 
-      <div class="learning-board-grid-2col">
+      <TransitionGroup name="board-reorder" tag="div" class="learning-board-grid-2col">
         <div
-          v-for="(item, index) in itemsEnCoursOrdonnancement"
+          v-for="(item, index) in displayItems"
           :key="'order-' + item.id"
           :data-order-index="index"
           draggable="false"
           class="learning-board-card learning-board-card--draggable"
           :class="{
-            'is-dragging': isDraggingCard && dragSourceIndex === index,
-            'is-drag-over': isDraggingCard && dragTargetIndex === index && dragSourceIndex !== index
+            'is-drag-placeholder': isDraggingCard && dragTargetIndex === index
           }"
           @pointerdown="onOrderCardPointerDown($event, index)"
         >
@@ -51,7 +50,24 @@
             <DiagramViewer :fen="item.fen" :orientation="item.orientation" :last-move="item.lastMoveHighlight" />
           </div>
         </div>
-      </div>
+      </TransitionGroup>
+
+      <Teleport to="body">
+        <div
+          v-if="isDraggingCard && draggedItem"
+          class="learning-board-card learning-board-card--floating"
+          :style="floatingStyle"
+        >
+          <div class="learning-board-card__header">
+            <div class="learning-board-card__badge">
+              {{ (dragTargetIndex ?? 0) + 1 }}
+            </div>
+          </div>
+          <div class="chessboard-container chessboard-container--mini">
+            <DiagramViewer :fen="draggedItem.fen" :orientation="draggedItem.orientation" :last-move="draggedItem.lastMoveHighlight" />
+          </div>
+        </div>
+      </Teleport>
     </div>
 
     <!-- SOUS-ÉTAPE 3 : Résolution du coup suivant -->
@@ -372,9 +388,11 @@ const solutionCourante = computed(() => {
 
 // État du Drag & Drop pour l'ordonnancement
 const {
-  dragSourceIndex,
   dragTargetIndex,
   isDraggingCard,
+  displayItems,
+  draggedItem,
+  floatingStyle,
   onCardPointerDown: onOrderCardPointerDown,
 } = useBoardDragReorder(itemsEnCoursOrdonnancement);
 

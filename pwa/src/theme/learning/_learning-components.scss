@@ -181,6 +181,29 @@
     transform: scale(1.02);
   }
 
+  &.is-drag-placeholder {
+    border: 2px dashed var(--ion-color-primary, #3880ff) !important;
+    background: rgba(56, 128, 255, 0.08);
+    box-shadow: none;
+
+    > * {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  &.learning-board-card--floating {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    margin: 0;
+    cursor: grabbing;
+    border-color: var(--ion-color-primary, #3880ff);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22), 0 0 0 2px rgba(56, 128, 255, 0.28);
+    transform: scale(1.04);
+    transition: none;
+  }
+
   &.is-linked,
   &.is-valid {
     border-color: var(--ion-color-success, #2dd36f) !important;
@@ -191,6 +214,10 @@
     opacity: 0.8;
     cursor: default;
   }
+}
+
+.board-reorder-move {
+  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .order-comment-box {

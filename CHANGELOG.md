@@ -6,6 +6,11 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- **Types 7 (La Marche du Héros) & 11 (Class'échecs) — Glisser-déposer visuel avec tuile flottante et réorganisation en direct (`useBoardDragReorder.ts`, `OrderViewer.vue`, `TypeMarcheHeros.vue`, `_learning-components.scss`, `README.md`, `USING.md`)** :
+  - Détection géométrique des emplacements initiaux de la grille (`slotRects`, avec repli `document.elementFromPoint` sous JSDOM) permettant d'insérer à n'importe quelle position (y compris avant la première tuile) sans oscillation pendant les transitions.
+  - Ajout d'une tuile flottante téléportée sur `body` (`.learning-board-card--floating`) suivant le pointeur en temps réel et affichant son numéro cible dynamique dans le badge.
+  - Réorganisation fluide en direct des autres cartes via `<TransitionGroup name="board-reorder">` autour d'un emplacement fantôme en pointillés (`.is-drag-placeholder`), sans déclencher la validation avant le relâchement.
+
 - **Page Profil & Personnalisation de l'échiquier sur ordinateur (`ProfilePage.vue`, `ChessThemeCustomizer.vue`, `_public-components.scss`)** :
   - Passage en grille 2 colonnes sur ordinateur (`>= 992px`, `max-width: 1120px`) avec en-tête compact horizontal, panneaux d'identité/administration/système à gauche et panneau de personnalisation sticky à droite ; centrage de l'état non connecté (`max-width: 500px`).
   - Dépliage automatique de `ChessThemeCustomizer.vue` sur ordinateur (`>= 992px`), prévisualisation de l'échiquier plafonnée à `max-width: 340px`, et affichage de 5 lignes visibles (`180px`) dans les rouleaux sans modifier la vue mobile.
