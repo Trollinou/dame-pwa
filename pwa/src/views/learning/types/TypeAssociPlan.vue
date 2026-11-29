@@ -50,11 +50,12 @@
       <SeriesCardFooter
         :currentCard="currentPlanIndex + 1"
         :totalCards="totalPlans"
-        :isSolved="phase === 'preview'"
+        :isSolved="false"
+        :showActionButtonWhenUnsolved="phase === 'preview'"
+        :actionButtonText="`Dérouler le ${getPlanLabel(currentPlanIndex)}`"
         :feedback="phase === 'choice' ? choiceFeedback : null"
         :pendingHint="phase === 'choice' ? 'Clique sur le diagramme correspondant à la description' : undefined"
-        :nextText="`Dérouler le ${getPlanLabel(currentPlanIndex)}`"
-        @next="startPgnPhase"
+        @action="startPgnPhase"
       />
     </div>
 

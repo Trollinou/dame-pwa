@@ -6,6 +6,9 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- **Type 6 (Associ'Plan) — Passage obligatoire par le PGN du dernier plan (`TypeAssociPlan.vue`, `TypeAssociPlan.spec.ts`)** :
+  - Remplacement de `:isSolved="phase === 'preview'"` par `:isSolved="false"` + `:showActionButtonWhenUnsolved="phase === 'preview'"` et `@action="startPgnPhase"` sur `SeriesCardFooter` afin d'empêcher `isFinalCompleted` de valider prématurément l'exercice sur le dernier plan avant le visionnage complet de son PGN.
+
 ## [1.14.6] - 2026-11-29
 
 - **Types 7 (La Marche du Héros) & 11 (Class'échecs) — Glisser-déposer visuel avec tuile flottante et réorganisation en direct (`useBoardDragReorder.ts`, `OrderViewer.vue`, `TypeMarcheHeros.vue`, `_learning-components.scss`, `README.md`, `USING.md`)** :

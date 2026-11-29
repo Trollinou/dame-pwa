@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest';
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { VueQueryPlugin } from '@tanstack/vue-query';
@@ -7,6 +7,7 @@ import { queryClient } from '@/queryClient';
 import TypeAssociPlan from '@/views/learning/types/TypeAssociPlan.vue';
 import type { ExerciseType6Config } from '@/types/roi';
 import { EXERCISE_HEADER_KEY, type ExerciseHeaderState } from '@/composables/learning/useExerciseHeader';
+import { EXERCISE_NAVIGATION_KEY } from '@/composables/learning/useExerciseNavigation';
 
 vi.mock( 'eg-chessboard/vue', () => ( {
 	default: {
@@ -53,6 +54,7 @@ describe( 'TypeAssociPlan.vue', () => {
 
 	const mountComponent = () => {
 		const headerState = ref<ExerciseHeaderState>( {} );
+		const onSuccess = vi.fn();
 		const wrapper = mount( TypeAssociPlan, {
 			props: {
 				config: sampleConfig as unknown as ExerciseType6Config,
@@ -69,14 +71,23 @@ describe( 'TypeAssociPlan.vue', () => {
 						},
 						resetHeaderState: () => {},
 					},
+					[ EXERCISE_NAVIGATION_KEY as symbol ]: {
+						hasNext: computed( () => true ),
+						nextLabel: computed( () => 'Exercice suivant' ),
+						hasCourse: computed( () => true ),
+						courseUrl: computed( () => '/cours/1' ),
+						onNext: vi.fn(),
+						onCourse: vi.fn(),
+						onSuccess,
+					},
 				},
 			},
 		} );
-		return { wrapper, headerState };
+		return { wrapper, headerState, onSuccess };
 	};
 
 	test( 'déroule les Plans A, B, C par élimination puis affiche le Plan D en aperçu avant son PGN', async () => {
-		const { wrapper, headerState } = mountComponent();
+		const { wrapper, headerState, onSuccess } = mountComponent();
 
 		// Plan A : description A à gauche, 4 diagrammes à droite
 		expect( headerState.value.consigne ).toBe( 'Associe le Plan A au bon diagramme.' );
@@ -132,16 +143,18 @@ describe( 'TypeAssociPlan.vue', () => {
 		expect( headerState.value.consigne ).toBe( 'Découvre le Plan D.' );
 		expect( wrapper.find( '.associ-plan-badge' ).text() ).toBe( 'Plan D' );
 		expect( wrapper.findAll( '.associ-plan-board-card' ) ).toHaveLength( 1 );
+		expect( onSuccess ).not.toHaveBeenCalled();
+		expect( wrapper.find( '.next-card-btn' ).text() ).toContain( 'Dérouler le Plan D' );
 
 		// Passer au PGN du Plan D et terminer l'exercice
 		await wrapper.find( '.next-card-btn' ).trigger( 'click' );
 		expect( headerState.value.consigne ).toBe( 'Plan D' );
 		const pgnViewerD = wrapper.findComponent( { name: 'PgnViewer' } );
 		expect( pgnViewerD.exists() ).toBe( true );
+		expect( onSuccess ).not.toHaveBeenCalled();
 		pgnViewerD.vm.$emit( 'finished' );
 		await wrapper.vm.$nextTick();
 
-		await wrapper.find( '.next-card-btn' ).trigger( 'click' );
-		expect( wrapper.emitted( 'success' ) ).toHaveLength( 1 );
+		expect( onSuccess ).toHaveBeenCalledTimes( 1 );
 	} );
 } );
