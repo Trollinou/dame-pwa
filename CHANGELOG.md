@@ -6,6 +6,8 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.14.7] - 2026-11-29
+
 - **Accueil Public — Ouverture en vue 1/3–2/3 sur ordinateur (`PublicHomePage.vue`, `LeClubPage.vue`, `ActualitesSegmentView.vue`, `AgendaSegmentView.vue`, `BenevolatSegmentView.vue`)** :
   - Redirection depuis `PublicHomePage.vue` vers `/tabs/agenda?tab=...&id=...` lorsque `isTabletLandscape` est actif (actualités, événements de l'agenda et appels à bénévoles hors mode admin).
   - Lecture des paramètres `tab` et `id` dans `LeClubPage.vue` avec bascule automatique de l'agenda en mode liste, transmission de `initialSelectedId` aux segments et réinitialisation dans `onIonViewDidLeave`.

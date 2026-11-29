@@ -9,6 +9,10 @@ import type { ExerciseType6Config } from '@/types/roi';
 import { EXERCISE_HEADER_KEY, type ExerciseHeaderState } from '@/composables/learning/useExerciseHeader';
 import { EXERCISE_NAVIGATION_KEY } from '@/composables/learning/useExerciseNavigation';
 
+vi.mock( 'canvas-confetti', () => ( {
+	default: vi.fn(),
+} ) );
+
 vi.mock( 'eg-chessboard/vue', () => ( {
 	default: {
 		name: 'EgChessboard',
