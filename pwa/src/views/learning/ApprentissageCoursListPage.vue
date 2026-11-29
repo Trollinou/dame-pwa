@@ -41,7 +41,7 @@
             v-if="prochainAReprendre"
             :color="prochainAReprendre.cours.chapitre_couleur || 'primary'"
             button
-            :router-link="`/contenu/${prochainAReprendre.item.id}`"
+            :router-link="`/tabs/apprentissage/contenu/${prochainAReprendre.item.id}`"
             class="resume-progress-card"
           >
             <ion-card-header>

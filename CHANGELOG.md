@@ -6,6 +6,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- **Navigation Apprentissage & Pile Back (`router/index.ts`, `TabsPage.vue`, `CoursPage.vue`, `ContenuPage.vue`, `ApprentissageCoursListPage.vue`)** :
+  - Rattachement des contenus pédagogiques (`ContenuPage.vue`) sous `/tabs/apprentissage/contenu/:id` (avec redirection rétrocompatible depuis `/contenu/:id`) afin d'unifier toute la navigation Apprentissage dans un seul `IonRouterOutlet`.
+  - Réinitialisation de la pile de navigation (`ionRouter.navigate(targetPath, 'root', 'replace')`) sans attribut `href` sur les `<ion-tab-button>` dans `TabsPage.vue`, supprimant le flash visuel lors du retour sur l'onglet Apprentissage et garantissant l'absence de bouton Back sur les écrans racines des onglets.
+  - Masquage automatique de `<ion-tab-bar>` sur `/tabs/apprentissage/contenu/:id` (`v-show="!isContenuPage"`) pour préserver l'espace vertical plein écran des exercices, leçons et vidéos.
+  - Ajout d'un bouton `libraryOutline` (*Cours & Parcours*) en haut à droite de `CoursPage.vue` et réassignation des boutons d'en-tête de `ContenuPage.vue` (`libraryOutline` → *Cours & Parcours*, `listOutline` → *Liste du cours courant*) avec navigation `replace` (`ionRouter.navigate(..., 'back', 'replace')`) sur les retours hiérarchiques pour éliminer les boucles dans l'historique Back.
+
 - **Footer des séries (`SeriesCardFooter.vue`, `_shared.scss`, `TypeParcours.vue`, `OrderViewer.vue`, `CapOuPasCapViewer.vue`, `SeriesCardFooter.spec.ts`) — Texte d'attente centré & bouton `RAZ` de réinitialisation d'étape** :
   - Centrage de l'indication d'attente (`.pending-hint-centered`) entre le badge d'étape et la zone d'action tant que la carte courante n'est pas résolue.
   - Ajout de la prop `showReset` et de l'événement `@reset` affichant un bouton contour neutre `RAZ` (`color="medium"`, icône `refresh`) à droite du footer pour remettre à zéro l'étape courante sans perdre la progression de la série.

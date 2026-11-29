@@ -6,6 +6,11 @@
           <ion-back-button default-href="/tabs/apprentissage/cours"></ion-back-button>
         </ion-buttons>
         <ion-title>{{ cours ? `N${cours.niveau} · ${shortChapterLabel}` : 'Cours' }}</ion-title>
+        <ion-buttons slot="end">
+          <ion-button @click="retourListeCours" title="Cours & Parcours">
+            <ion-icon slot="icon-only" :icon="libraryOutline"></ion-icon>
+          </ion-button>
+        </ion-buttons>
       </ion-toolbar>
 
       <ion-toolbar
@@ -28,7 +33,7 @@
                 v-if="prochainElementCours"
                 size="small"
                 color="light"
-                :router-link="`/contenu/${prochainElementCours.id}`"
+                :router-link="`/tabs/apprentissage/contenu/${prochainElementCours.id}`"
                 class="cours-continue-btn"
               >
                 <ion-icon slot="start" :icon="playOutline"></ion-icon>
@@ -63,7 +68,7 @@
               :key="item.id"
               :button="isUnlocked(i)"
               :disabled="!isUnlocked(i)"
-              :router-link="isUnlocked(i) ? `/contenu/${item.id}` : undefined"
+              :router-link="isUnlocked(i) ? `/tabs/apprentissage/contenu/${item.id}` : undefined"
               class="playlist-item"
             >
               <ion-icon
@@ -121,7 +126,8 @@ import {
   IonBadge,
   IonRefresher,
   IonRefresherContent,
-  type RefresherCustomEvent
+  type RefresherCustomEvent,
+  useIonRouter
 } from '@ionic/vue';
 import { computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
@@ -135,11 +141,17 @@ import {
   bookOutline,
   extensionPuzzleOutline,
   videocamOutline,
-  playOutline
+  playOutline,
+  libraryOutline
 } from 'ionicons/icons';
 
 const route = useRoute();
+const ionRouter = useIonRouter();
 const apprentissageStore = useApprentissageStore();
+
+const retourListeCours = () => {
+  ionRouter.navigate('/tabs/apprentissage/cours', 'back', 'replace');
+};
 
 const coursId = computed(() => {
   const idVal = route.params.id;

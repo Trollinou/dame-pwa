@@ -50,6 +50,11 @@ const routes: Array< RouteRecordRaw > = [
 				meta: { requiresAuth: true, requiresApprentissageAccess: true },
 			},
 			{
+				path: 'apprentissage/contenu/:id',
+				component: () => import( '@/views/learning/ContenuPage.vue' ),
+				meta: { requiresAuth: true, requiresApprentissageAccess: true },
+			},
+			{
 				path: 'profil',
 				component: () => import( '@/views/auth/ProfilePage.vue' ),
 			},
@@ -233,8 +238,7 @@ const routes: Array< RouteRecordRaw > = [
 	},
 	{
 		path: '/contenu/:id',
-		component: () => import( '@/views/learning/ContenuPage.vue' ),
-		meta: { requiresAuth: true, requiresApprentissageAccess: true },
+		redirect: ( to ) => `/tabs/apprentissage/contenu/${ to.params.id }`,
 	},
 	{
 		path: '/cours/:id',

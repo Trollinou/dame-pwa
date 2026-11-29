@@ -7,11 +7,11 @@
         </ion-buttons>
         <ion-title>{{ decodeHtmlEntities(contenuActuel?.titre) || 'Contenu' }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button :router-link="chapitresListRoute" title="Chapitres et cours">
-            <ion-icon slot="icon-only" :icon="listOutline"></ion-icon>
+          <ion-button @click="retourChapitresList" title="Cours & Parcours">
+            <ion-icon slot="icon-only" :icon="libraryOutline"></ion-icon>
           </ion-button>
-          <ion-button router-link="/tabs/apprentissage" title="Accueil Apprentissage">
-            <ion-icon slot="icon-only" :icon="homeOutline"></ion-icon>
+          <ion-button @click="retourAuCours" title="Liste du cours">
+            <ion-icon slot="icon-only" :icon="listOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -119,7 +119,7 @@
                     v-else-if="prochainCours"
                     expand="block" 
                     color="success" 
-                    :router-link="`/tabs/apprentissage/cours/${prochainCours.id}`"
+                    @click="allerAuSuivant"
                   >
                     Cours suivant : {{ decodeHtmlEntities(prochainCours.titre) }}
                   </ion-button>
@@ -127,7 +127,7 @@
                     v-else
                     expand="block" 
                     color="success" 
-                    :router-link="chapitresListRoute"
+                    @click="allerAuSuivant"
                   >
                     Terminer le cours
                   </ion-button>
@@ -136,7 +136,7 @@
                     expand="block" 
                     fill="outline" 
                     color="medium" 
-                    :router-link="`/tabs/apprentissage/cours/${coursParentInfo.cours.id}`"
+                    @click="retourAuCours"
                   >
                     Retour au cours
                   </ion-button>
@@ -175,7 +175,8 @@ import {
   IonCardContent,
   IonButton,
   IonIcon,
-  IonFooter
+  IonFooter,
+  useIonRouter
 } from '@ionic/vue';
 import { ref, computed, watch, onUnmounted, provide, nextTick, defineAsyncComponent } from 'vue';
 import type { Component, ComponentPublicInstance } from 'vue';
@@ -207,11 +208,12 @@ const TypeDestinationFinale = defineAsyncComponent(() => import('./types/TypeDes
 const LeconReader = defineAsyncComponent(() => import('@/components/learning/LeconReader.vue'));
 const VideoReader = defineAsyncComponent(() => import('@/components/learning/VideoReader.vue'));
 import type { ContenuResponse, CoursItem, PlaylistItem } from '@/types/roi';
-import { listOutline, homeOutline } from 'ionicons/icons';
+import { listOutline, libraryOutline } from 'ionicons/icons';
 import { decodeHtmlEntities, getContenuTypeLabel, formatChapitreNiveauLabel } from '@/utils/stringUtils';
 
 const route = useRoute();
 const router = useRouter();
+const ionRouter = useIonRouter();
 const apprentissageStore = useApprentissageStore();
 const isLoading = ref(true);
 const isPageLoading = computed(() => isLoading.value || apprentissageStore.isContenuLoading);
@@ -342,11 +344,12 @@ const allerAuSuivant = async () => {
     }
   }
   if (prochainElement.value) {
-    router.replace(`/contenu/${prochainElement.value.id}`);
+    router.replace(`/tabs/apprentissage/contenu/${prochainElement.value.id}`);
   } else if (prochainCours.value) {
-    router.push(`/tabs/apprentissage/cours/${prochainCours.value.id}`);
+    ionRouter.navigate(`/tabs/apprentissage/cours/${prochainCours.value.id}`, 'back', 'replace');
   } else {
-    router.push(chapitresListRoute.value);
+    const targetPath = router.resolve(chapitresListRoute.value).fullPath;
+    ionRouter.navigate(targetPath, 'back', 'replace');
   }
 };
 
@@ -359,10 +362,22 @@ const retourAuCours = async () => {
     }
   }
   if (coursParentInfo.value) {
-    router.push(`/tabs/apprentissage/cours/${coursParentInfo.value.cours.id}`);
+    ionRouter.navigate(`/tabs/apprentissage/cours/${coursParentInfo.value.cours.id}`, 'back', 'replace');
   } else {
-    router.push('/tabs/apprentissage/cours');
+    ionRouter.navigate('/tabs/apprentissage/cours', 'back', 'replace');
   }
+};
+
+const retourChapitresList = async () => {
+  if (currentValidationPromise) {
+    try {
+      await currentValidationPromise;
+    } catch {
+      // ignore
+    }
+  }
+  const targetPath = router.resolve(chapitresListRoute.value).fullPath;
+  ionRouter.navigate(targetPath, 'back', 'replace');
 };
 
 // Garantit que toute navigation (header, back-button, navigateur) attend la validation de progression en cours
@@ -435,7 +450,7 @@ const loadContenu = async (idVal: string | string[] | number) => {
 watch(
   () => route.params.id,
   async (newId) => {
-    if (newId && route.path.startsWith('/contenu/')) {
+    if (newId && route.path.startsWith('/tabs/apprentissage/contenu/')) {
       await loadContenu(newId);
     }
   },
