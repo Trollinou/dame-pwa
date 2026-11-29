@@ -2,9 +2,6 @@
   <ion-page>
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/tabs/apprentissage/cours"></ion-back-button>
-        </ion-buttons>
         <ion-title>{{ cours ? `N${cours.niveau} · ${shortChapterLabel}` : 'Cours' }}</ion-title>
         <ion-buttons slot="end">
           <ion-button @click="retourListeCours" title="Cours & Parcours">
@@ -114,7 +111,6 @@ import {
   IonHeader,
   IonToolbar,
   IonButtons,
-  IonBackButton,
   IonTitle,
   IonContent,
   IonSpinner,

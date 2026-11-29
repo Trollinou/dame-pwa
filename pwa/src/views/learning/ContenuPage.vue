@@ -2,16 +2,13 @@
   <ion-page>
     <ion-header :translucent="true">
       <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-back-button :default-href="coursParentInfo ? `/tabs/apprentissage/cours/${coursParentInfo.cours.id}` : '/tabs/apprentissage/cours'"></ion-back-button>
-        </ion-buttons>
         <ion-title>{{ decodeHtmlEntities(contenuActuel?.titre) || 'Contenu' }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button @click="retourChapitresList" title="Cours & Parcours">
-            <ion-icon slot="icon-only" :icon="libraryOutline"></ion-icon>
-          </ion-button>
           <ion-button @click="retourAuCours" title="Liste du cours">
             <ion-icon slot="icon-only" :icon="listOutline"></ion-icon>
+          </ion-button>
+          <ion-button @click="retourChapitresList" title="Cours & Parcours">
+            <ion-icon slot="icon-only" :icon="libraryOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -167,7 +164,6 @@ import {
   IonTitle,
   IonContent,
   IonButtons,
-  IonBackButton,
   IonSpinner,
   IonCard,
   IonCardHeader,

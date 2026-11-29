@@ -2,9 +2,6 @@
   <ion-page>
     <ion-header :translucent="true">
       <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/tabs/apprentissage"></ion-back-button>
-        </ion-buttons>
         <ion-title>Cours & Parcours</ion-title>
       </ion-toolbar>
     </ion-header>
@@ -193,8 +190,6 @@ import {
   IonToolbar,
   IonTitle,
   IonContent,
-  IonButtons,
-  IonBackButton,
   IonSpinner,
   IonIcon,
   IonCard,
