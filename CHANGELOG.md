@@ -6,6 +6,8 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.14.8] - 2026-11-29
+
 - **Déconnexion PWA (`auth.ts`, `authStore.spec.ts`) — Suppression des erreurs `401` et réactivité de `isAuthenticated`** :
   - Retrait du repli non réactif `|| jwtSdk.isAuthenticated()` dans le `computed` `isAuthenticated` d'`auth.ts`, qui maintenait l'état connecté bloqué à `true` en mémoire après la suppression du jeton dans `localStorage` (empêchant l'affichage du bouton *Se connecter* sur `ProfilePage.vue`).
   - Coupure immédiate de `isAuthState.value = false` et `token.value = ''` avant `queryClient.clear()` dans `clearLocalSessionState()` et avant `await jwtSdk.logout()` dans `logout()`, avec nettoyage garanti du cache et du stockage (`dame:jwt`, `dame:refresh_token`) dans `finally` avant `router.push('/tabs/home')`.
