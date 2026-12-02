@@ -42,7 +42,25 @@
 
           <!-- Rendu d'une vidéo -->
           <div v-else-if="contenuActuel.post_type === 'roi_video'" class="video-wrapper">
-            <VideoReader 
+            <ion-card v-if="isOfflineVideoBlocked" class="offline-video-card ion-margin-bottom">
+              <ion-card-header>
+                <ion-card-title>Vidéo indisponible hors-ligne</ion-card-title>
+              </ion-card-header>
+              <ion-card-content>
+                <p>Cette vidéo nécessite une connexion internet pour être visionnée.</p>
+                <p v-if="contenuActuel.contenu_html" class="ion-margin-top" v-safe-html="contenuActuel.contenu_html"></p>
+                <ion-button
+                  expand="block"
+                  color="primary"
+                  class="ion-margin-top"
+                  @click="passerVideoHorsLigne"
+                >
+                  Passer cet élément pour continuer
+                </ion-button>
+              </ion-card-content>
+            </ion-card>
+            <VideoReader
+              v-else
               :key="contenuActuel.id"
               :title="decodeHtmlEntities(contenuActuel.titre)"
               :typeLabel="getContenuTypeLabel(contenuActuel) || 'Vidéo'"
@@ -178,6 +196,7 @@ import { ref, computed, watch, onUnmounted, provide, nextTick, defineAsyncCompon
 import type { Component, ComponentPublicInstance } from 'vue';
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import { useApprentissageStore } from '@/stores/apprentissage';
+import { useLearningNavigation } from '@/composables/learning/useLearningNavigation';
 import { EXERCISE_NAVIGATION_KEY } from '@/composables/learning/useExerciseNavigation';
 import { provideExerciseHeader } from '@/composables/learning/useExerciseHeader';
 import { provideExerciseFeedback } from '@/composables/learning/useExerciseFeedback';
@@ -211,12 +230,23 @@ const route = useRoute();
 const router = useRouter();
 const ionRouter = useIonRouter();
 const apprentissageStore = useApprentissageStore();
+const learningNav = useLearningNavigation();
 const isLoading = ref(true);
 const isPageLoading = computed(() => isLoading.value || apprentissageStore.isContenuLoading);
 const estReussi = ref(false);
 const contenuActuel = computed<ContenuResponse | null>(() => apprentissageStore.contenuActuel);
 
+const isOfflineVideoBlocked = computed(() => {
+  if (!apprentissageStore.isOfflineMode || contenuActuel.value?.post_type !== 'roi_video') {
+    return false;
+  }
+  return typeof navigator === 'undefined' ? true : !navigator.onLine;
+});
+
 const aSeriesFooter = computed(() => {
+  if (isOfflineVideoBlocked.value) {
+    return false;
+  }
   return (
     contenuActuel.value?.post_type === 'roi_video' ||
     contenuActuel.value?.post_type === 'roi_lecon' ||
@@ -265,11 +295,11 @@ const prochainCours = computed<CoursItem | null>(() => {
 
 const chapitresListRoute = computed(() => {
   if (!coursParentInfo.value) {
-    return '/tabs/apprentissage/cours';
+    return learningNav.coursListPath.value;
   }
   const { niveau, chapitre_nom } = coursParentInfo.value.cours;
   return {
-    path: '/tabs/apprentissage/cours',
+    path: learningNav.coursListPath.value,
     query: {
       niveau: String(niveau),
       chapitre: chapitre_nom
@@ -340,13 +370,19 @@ const allerAuSuivant = async () => {
     }
   }
   if (prochainElement.value) {
-    router.replace(`/tabs/apprentissage/contenu/${prochainElement.value.id}`);
+    router.replace(learningNav.contenuPath(prochainElement.value.id));
   } else if (prochainCours.value) {
-    ionRouter.navigate(`/tabs/apprentissage/cours/${prochainCours.value.id}`, 'back', 'replace');
+    ionRouter.navigate(learningNav.coursPath(prochainCours.value.id), 'back', 'replace');
   } else {
     const targetPath = router.resolve(chapitresListRoute.value).fullPath;
     ionRouter.navigate(targetPath, 'back', 'replace');
   }
+};
+
+const passerVideoHorsLigne = async () => {
+  if (!contenuActuel.value) return;
+  await apprentissageStore.skipVideoLocally(contenuActuel.value.id);
+  await allerAuSuivant();
 };
 
 const retourAuCours = async () => {
@@ -358,9 +394,9 @@ const retourAuCours = async () => {
     }
   }
   if (coursParentInfo.value) {
-    ionRouter.navigate(`/tabs/apprentissage/cours/${coursParentInfo.value.cours.id}`, 'back', 'replace');
+    ionRouter.navigate(learningNav.coursPath(coursParentInfo.value.cours.id), 'back', 'replace');
   } else {
-    ionRouter.navigate('/tabs/apprentissage/cours', 'back', 'replace');
+    ionRouter.navigate(learningNav.coursListPath.value, 'back', 'replace');
   }
 };
 
@@ -405,9 +441,9 @@ provide(EXERCISE_NAVIGATION_KEY, {
   hasCourse: computed(() => !!coursParentInfo.value),
   courseUrl: computed(() => {
     if (coursParentInfo.value) {
-      return `/tabs/apprentissage/cours/${coursParentInfo.value.cours.id}`;
+      return learningNav.coursPath(coursParentInfo.value.cours.id);
     }
-    return '/tabs/apprentissage/cours';
+    return learningNav.coursListPath.value;
   }),
   onNext: allerAuSuivant,
   onCourse: retourAuCours,
@@ -446,7 +482,7 @@ const loadContenu = async (idVal: string | string[] | number) => {
 watch(
   () => route.params.id,
   async (newId) => {
-    if (newId && route.path.startsWith('/tabs/apprentissage/contenu/')) {
+    if (newId && (route.path.startsWith('/tabs/apprentissage/contenu/') || route.path.startsWith('/apprendre/contenu/'))) {
       await loadContenu(newId);
     }
   },

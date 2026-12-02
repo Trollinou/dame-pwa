@@ -3,7 +3,7 @@
     <ion-header :translucent="true">
       <ion-toolbar>
         <ion-buttons slot="start">
-          <ion-back-button default-href="/tabs/apprentissage"></ion-back-button>
+          <ion-back-button :default-href="backDefaultHref"></ion-back-button>
         </ion-buttons>
         <ion-title>Analyse de la partie</ion-title>
         <ion-buttons slot="end">
@@ -421,6 +421,7 @@ import {
 import { ref, onMounted, onUnmounted, reactive, watch, computed, nextTick } from 'vue';
 import { Chessboard } from '@/components/shared/Chessboard';
 import { useFeedback } from '@/composables/core/useFeedback';
+import { useLearningNavigation } from '@/composables/learning/useLearningNavigation';
 import { formatExportPgn } from '@/utils/chess/pgnExport';
 import type {
   BoardCore,
@@ -453,6 +454,7 @@ export interface HistoryMoveItem {
   black: HistoryMoveEntry | null;
 }
 
+const { hubPath: backDefaultHref } = useLearningNavigation();
 const chessStore = useChessStore();
 const { showSuccess, showError } = useFeedback();
 let boardApi: BoardCore | null = null;

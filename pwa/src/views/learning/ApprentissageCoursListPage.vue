@@ -38,7 +38,7 @@
             v-if="prochainAReprendre"
             :color="prochainAReprendre.cours.chapitre_couleur || 'primary'"
             button
-            :router-link="`/tabs/apprentissage/contenu/${prochainAReprendre.item.id}`"
+            :router-link="learningNav.contenuPath(prochainAReprendre.item.id)"
             class="resume-progress-card"
           >
             <ion-card-header>
@@ -77,7 +77,7 @@
                 :key="'assigned-' + cours.id"
                 :color="cours.chapitre_couleur"
                 :button="true"
-                :router-link="`/tabs/apprentissage/cours/${cours.id}`"
+                :router-link="learningNav.coursPath(cours.id)"
                 class="cours-card assigned-card"
               >
                 <ion-card-header>
@@ -158,7 +158,7 @@
                 :color="cours.chapitre_couleur"
                 :class="{ 'locked': !isCourseUnlocked(cours) }"
                 :button="isCourseUnlocked(cours)"
-                :router-link="isCourseUnlocked(cours) ? `/tabs/apprentissage/cours/${cours.id}` : undefined"
+                :router-link="isCourseUnlocked(cours) ? learningNav.coursPath(cours.id) : undefined"
                 class="cours-card"
               >
                 <ion-card-header>
@@ -209,7 +209,7 @@ import {
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useApprentissageStore } from '@/stores/apprentissage';
-import { useAuthStore } from '@/stores/auth';
+import { useLearningNavigation } from '@/composables/learning/useLearningNavigation';
 import type { CoursItem } from '@/types/roi';
 import { decodeHtmlEntities } from '@/utils/stringUtils';
 import {
@@ -221,8 +221,8 @@ import {
 } from 'ionicons/icons';
 
 const route = useRoute();
-const authStore = useAuthStore();
 const apprentissageStore = useApprentissageStore();
+const learningNav = useLearningNavigation();
 
 const selectedNiveau = ref<number | null>(null);
 const selectedChapitre = ref<string>('');
@@ -354,7 +354,7 @@ const isCourseUnlocked = (cours: CoursItem): boolean => {
 };
 
 const loadData = async (force = false) => {
-  if (authStore.isAuthenticated && authStore.canAccessApprentissage) {
+  if (apprentissageStore.canAccessCours) {
     await Promise.all([
       apprentissageStore.fetchParcours(force),
       apprentissageStore.fetchProgression(force)
@@ -367,7 +367,7 @@ const handleRefresh = async (event: RefresherCustomEvent) => {
   event.target.complete();
 };
 
-watch(() => [authStore.isAuthenticated, authStore.canAccessApprentissage], () => {
+watch(() => apprentissageStore.canAccessCours, () => {
   loadData();
 });
 

@@ -16,7 +16,7 @@
         <!-- Carte d'Information Style Exercice -->
         <PlayInfoBar
           v-if="engineLoaded"
-          :player-name="authStore.selectedIdentity?.firstname || 'Adhérent'"
+          :player-name="playerDisplayName"
           :level="gameSettings.level"
           :game-mode="gameSettings.gameMode"
           :coach-mode="gameSettings.coachMode"
@@ -120,7 +120,9 @@ import { arrowBackOutline } from 'ionicons/icons';
 import { Chessboard } from '@/components/shared/Chessboard';
 import type { StockfishConfig, BoardCore } from 'eg-chessboard';
 import { useAuthStore } from '@/stores/auth';
+import { useApprentissageStore } from '@/stores/apprentissage';
 import { useChessStore } from '@/stores/chess';
+import { useLearningNavigation } from '@/composables/learning/useLearningNavigation';
 import { useBoardOrientation } from '@/composables/learning/play/useBoardOrientation';
 import { usePlayGame } from '@/composables/learning/play/usePlayGame';
 import { getStockfishUrls, getNodesForElo } from '@/utils/chess/stockfish';
@@ -134,7 +136,16 @@ const showCoachLegend = ref(false);
 
 const router = useRouter();
 const authStore = useAuthStore();
+const apprentissageStore = useApprentissageStore();
 const chessStore = useChessStore();
+const learningNav = useLearningNavigation();
+
+const playerDisplayName = computed(() => {
+  if (apprentissageStore.isOfflineMode && apprentissageStore.activeProfile) {
+    return apprentissageStore.activeProfile.prenom || apprentissageStore.activeProfile.displayName;
+  }
+  return authStore.selectedIdentity?.firstname || 'Adhérent';
+});
 
 const handleBackClick = async () => {
   if (currentPly.value > 0 && !isGameOver.value) {
@@ -149,7 +160,7 @@ const handleBackClick = async () => {
         {
           text: 'Reprendre plus tard',
           handler: () => {
-            void router.push('/tabs/apprentissage');
+            void router.push(learningNav.hubPath.value);
           },
         },
         {
@@ -157,7 +168,7 @@ const handleBackClick = async () => {
           role: 'destructive',
           handler: () => {
             resignGame();
-            void router.push('/tabs/apprentissage');
+            void router.push(learningNav.hubPath.value);
           },
         },
       ],
@@ -165,7 +176,7 @@ const handleBackClick = async () => {
     await alert.present();
     return;
   }
-  void router.push('/tabs/apprentissage');
+  void router.push(learningNav.hubPath.value);
 };
 
 const { isLandscape, renderKey } = useBoardOrientation();

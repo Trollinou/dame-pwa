@@ -108,12 +108,15 @@ gha-creds-*.json
 /TODO.md
 /USING.md
 /RELEASE.md
+/docs/
 
 # ------------------------------------------------------------------------------
 # 9. PWA (Ionic / Vue 3 / Vite)
-# Règle d'or : Seul le dossier compilé pwa/dist/ doit être packagé en production.
+# Règle d'or : Seuls les dossiers compilés pwa/dist/ et pwa/dist-eea/ doivent être packagés en production.
 # Tout le code source, tests et configurations de build sont exclus ci-dessous.
 # ------------------------------------------------------------------------------
+pwa/dist/stats.html
+pwa/dist-eea/stats.html
 pwa/node_modules/
 pwa/src/
 pwa/public/

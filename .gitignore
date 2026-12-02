@@ -20,6 +20,7 @@ pwa/node_modules/
 
 # Builds, archives & caches
 pwa/dist/
+pwa/dist-eea/
 dist-temp/
 *.zip
 .sass-cache/

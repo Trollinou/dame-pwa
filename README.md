@@ -411,12 +411,21 @@ npm run sync:stockfish
 # 1. Synchronisation et montée de version SemVer (met à jour package.json, PHP, CHANGELOG, etc.)
 npm run version-sync -- 1.3.0
 
-# 2. Compilation de la PWA (synchronise Stockfish et injecte __APP_VERSION__ depuis package.json)
+# 2. Compilation des deux PWA (dame-pwa + EEA hors-ligne)
 npm run build
+npm run build:eea
 
-# 3. Création de l'archive de déploiement ZIP (lance automatiquement le build PWA si nécessaire)
+# 3. Création de l'archive de déploiement ZIP (valide la QA et compile dame-pwa + EEA)
 npm run package
 ```
+
+## PWA Autonome Hors-Ligne (`EEA` — École d'Échecs Autonome)
+
+Embarquée dans `dame-pwa` et servie automatiquement sous `https://mon_site/eea/` (slug filtrable via `dame_pwa_eea_slug`) dès que le plugin `ROI` est actif :
+- **Multi-build Vite & Isolation stricte** : `pwa/eea.html` + `pwa/vite.eea.config.ts` générant `pwa/dist-eea/` avec Service Worker Workbox en mode `registerType: 'prompt'`, précaching complet de Stockfish WASM et `cburnett`, résolution dynamique des assets via `experimental.renderBuiltUrl` + `window.__EEA_ASSETS_BASE__` (incluant `getStockfishUrls()`), et exclusion du routeur principal via `authEeaStub.ts` (68 entrées pré-cachées).
+- **Navigation dédiée (`EeaTabsPage.vue`)** : barre d'onglets à 3 boutons (*Apprentissage*, *Élève / Changer d'élève*, *Synchro / Cadenas*), masquée automatiquement sur `/apprendre/contenu/`, maintenant `ApprentissageHubPage.vue` et `ApprentissageCoursListPage.vue` 100 % neutres.
+- **Abstraction `LearningDataProvider`** : `OnlineRestProvider` pour `dame-pwa` et `OfflineIndexedDbProvider` (Dexie.js `roi_learning_offline_db`) pour `EEA`, avec tri hiérarchique strict (`sortIndex` serveur ou `Niveau → Chapitre → Ordre`) et filtrage local des cours restreints par profil/groupe (`audience_type`).
+- **Modes Club & Individuel** : Authentification par Device Token (`X-ROI-Device-Token`), code PIN entraîneur `PBKDF2-SHA256` (avec repli arithmétique en contexte HTTP de dev local), verrouillage d'inactivité et synchronisation manuelle en 2 phases (`SyncEngine`) avec mise à jour couplée App + Base.
 
 ### Intégration Continue (GitHub Actions)
 

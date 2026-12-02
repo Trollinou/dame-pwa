@@ -3,6 +3,12 @@ import { ref, computed, watch } from 'vue';
 import { useAuthStore } from './auth';
 import { safeFetch } from '@/utils/safeFetch';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
+import {
+	getActiveLearningDataProvider,
+	type LearningDataProvider,
+	type LearningProfile,
+} from '@/services/learning/LearningDataProvider';
+import { OnlineRestProvider } from '@/services/learning/OnlineRestProvider';
 import type {
 	ContenuResponse,
 	ExerciceData,
@@ -24,11 +30,37 @@ export type {
 };
 
 export const useApprentissageStore = defineStore( 'apprentissage', () => {
+	const provider: LearningDataProvider =
+		getActiveLearningDataProvider() ?? new OnlineRestProvider();
+	const isOfflineMode = computed( () => provider.mode === 'offline' );
+
 	const authStore = useAuthStore();
 	const queryClient = useQueryClient();
 
 	const contenuActuelId = ref< number | null >( null );
 	const isCustomLoading = ref( false );
+
+	// État réactif dédié au mode hors-ligne (alimenté par OfflineIndexedDbProvider)
+	const offlineParcours = ref< CoursItem[] >( [] );
+	const offlineProgression = ref< number[] >( [] );
+	const offlineContenu = ref< ContenuResponse | null >( null );
+	const offlineContenuLoading = ref( false );
+	const offlineParcoursLoading = ref( false );
+	const offlineSkipVersion = ref( 0 );
+
+	const activeProfile = computed< LearningProfile | null >( () =>
+		provider.getActiveProfile()
+	);
+	const deviceMode = computed< 'club' | 'individual' | undefined >(
+		() => provider.deviceMode
+	);
+	const canAccessCours = computed< boolean >( () =>
+		provider.canAccessCours()
+	);
+	const clearActiveProfile = (): void => {
+		provider.clearActiveProfile?.();
+		clearData();
+	};
 
 	// Headers de sécurité (Authorization injecté nativement par safeFetch / sdk.fetchWithAuth)
 	const getAuthHeaders = (): Record< string, string > => {
@@ -41,7 +73,7 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 		return headers;
 	};
 
-	// 1. Query des Parcours
+	// 1. Query des Parcours (Online uniquement)
 	const {
 		data: queryParcours,
 		isLoading: isParcoursLoading,
@@ -51,7 +83,9 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 			'parcours',
 			authStore.selectedIdentity?.id || 'default',
 		] ),
-		enabled: computed( () => authStore.isAuthenticated ),
+		enabled: computed(
+			() => ! isOfflineMode.value && authStore.isAuthenticated
+		),
 		queryFn: async () => {
 			const apiUrl = import.meta.env.VITE_API_BASE_URL;
 			const response = await safeFetch(
@@ -79,7 +113,9 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 			'progression',
 			authStore.selectedIdentity?.id || 'default',
 		] ),
-		enabled: computed( () => authStore.isAuthenticated ),
+		enabled: computed(
+			() => ! isOfflineMode.value && authStore.isAuthenticated
+		),
 		queryFn: async () => {
 			const apiUrl = import.meta.env.VITE_API_BASE_URL;
 			const response = await safeFetch(
@@ -108,7 +144,9 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 				contenuActuelId.value,
 				authStore.selectedIdentity?.id || 'default',
 			] ),
-			enabled: computed( () => contenuActuelId.value !== null ),
+			enabled: computed(
+				() => ! isOfflineMode.value && contenuActuelId.value !== null
+			),
 			queryFn: async () => {
 				if ( ! contenuActuelId.value ) {
 					return null;
@@ -134,11 +172,30 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 		} );
 
 	// Computed properties
-	const parcours = computed( () => queryParcours.value || [] );
-	const elementsValides = computed( () => queryProgression.value || [] );
-	const contenuActuel = computed( () => queryContenu.value || null );
-	const isLoading = computed(
-		() => isParcoursLoading.value || isCustomLoading.value
+	const parcours = computed( () =>
+		isOfflineMode.value
+			? offlineParcours.value
+			: queryParcours.value || []
+	);
+	const elementsValides = computed( () =>
+		isOfflineMode.value
+			? offlineProgression.value
+			: queryProgression.value || []
+	);
+	const contenuActuel = computed( () =>
+		isOfflineMode.value
+			? offlineContenu.value
+			: queryContenu.value || null
+	);
+	const isLoading = computed( () =>
+		isOfflineMode.value
+			? offlineParcoursLoading.value || isCustomLoading.value
+			: isParcoursLoading.value || isCustomLoading.value
+	);
+	const isContenuEffectiveLoading = computed( () =>
+		isOfflineMode.value
+			? offlineContenuLoading.value
+			: isContenuLoading.value
 	);
 
 	// Getters
@@ -253,7 +310,24 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 			if ( ! elementPrecedent ) {
 				return false;
 			}
-			return elementsValides.value.includes( elementPrecedent.id );
+			// Déclenche la réactivité lors d'un contournement local de vidéo hors-ligne
+			void offlineSkipVersion.value;
+			if ( elementsValides.value.includes( elementPrecedent.id ) ) {
+				return true;
+			}
+			if ( isOfflineMode.value ) {
+				const profileId = provider.getActiveProfileId();
+				if (
+					profileId &&
+					provider.isElementLocallySkipped?.(
+						profileId,
+						elementPrecedent.id
+					)
+				) {
+					return true;
+				}
+			}
+			return false;
 		};
 	} );
 
@@ -308,6 +382,20 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 
 	// Actions
 	const fetchParcours = async ( force = false ): Promise< void > => {
+		if ( isOfflineMode.value ) {
+			const profileId = provider.getActiveProfileId();
+			if ( ! profileId ) {
+				offlineParcours.value = [];
+				return;
+			}
+			offlineParcoursLoading.value = true;
+			try {
+				offlineParcours.value = await provider.getParcours( profileId );
+			} finally {
+				offlineParcoursLoading.value = false;
+			}
+			return;
+		}
 		if ( force ) {
 			await queryClient.invalidateQueries( {
 				queryKey: [ 'parcours' ],
@@ -318,6 +406,16 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 	};
 
 	const fetchProgression = async ( force = false ): Promise< void > => {
+		if ( isOfflineMode.value ) {
+			const profileId = provider.getActiveProfileId();
+			if ( ! profileId ) {
+				offlineProgression.value = [];
+				return;
+			}
+			offlineProgression.value =
+				await provider.getProgression( profileId );
+			return;
+		}
 		if ( force ) {
 			await queryClient.invalidateQueries( {
 				queryKey: [ 'progression' ],
@@ -331,6 +429,17 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 		id: number
 	): Promise< ContenuResponse | null > => {
 		contenuActuelId.value = id;
+
+		if ( isOfflineMode.value ) {
+			offlineContenuLoading.value = true;
+			try {
+				const data = await provider.getContenu( id );
+				offlineContenu.value = data;
+				return data;
+			} finally {
+				offlineContenuLoading.value = false;
+			}
+		}
 		const identityId = authStore.selectedIdentity?.id || 'default';
 
 		// Recherche du 'modified' attendu selon le listing des parcours
@@ -390,6 +499,24 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 		timeSpentSeconds?: number,
 		attemptsCount?: number
 	): Promise< void > => {
+		if ( isOfflineMode.value ) {
+			const profileId = provider.getActiveProfileId();
+			if ( ! profileId ) {
+				return;
+			}
+			if ( ! offlineProgression.value.includes( id ) ) {
+				offlineProgression.value = [ ...offlineProgression.value, id ];
+			}
+			offlineProgression.value = await provider.validerElement(
+				profileId,
+				{
+					elementId: id,
+					timeSpentSeconds,
+					attemptsCount,
+				}
+			);
+			return;
+		}
 		const identityId = authStore.selectedIdentity?.id || 'default';
 		const progressionKey = [ 'progression', identityId ];
 
@@ -448,7 +575,22 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 		}
 	};
 
+	const skipVideoLocally = async ( elementId: number ): Promise< void > => {
+		if ( ! isOfflineMode.value ) {
+			return;
+		}
+		const profileId = provider.getActiveProfileId();
+		if ( ! profileId || ! provider.skipVideoLocally ) {
+			return;
+		}
+		await provider.skipVideoLocally( profileId, elementId );
+		offlineSkipVersion.value++;
+	};
+
 	const prefetchCoursContenus = ( coursId: number ): void => {
+		if ( isOfflineMode.value ) {
+			return;
+		}
 		const coursTarget = parcours.value.find( ( c ) => c.id === coursId );
 		if ( ! coursTarget || ! coursTarget.playlist ) {
 			return;
@@ -498,12 +640,20 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 
 	const clearData = () => {
 		contenuActuelId.value = null;
+		offlineParcours.value = [];
+		offlineProgression.value = [];
+		offlineContenu.value = null;
 		queryClient.removeQueries( { queryKey: [ 'parcours' ] } );
 		queryClient.removeQueries( { queryKey: [ 'progression' ] } );
 		queryClient.removeQueries( { queryKey: [ 'contenu' ] } );
 	};
 
 	return {
+		isOfflineMode,
+		deviceMode,
+		activeProfile,
+		canAccessCours,
+		clearActiveProfile,
 		parcours,
 		coursAssignes,
 		coursTroncCommun,
@@ -513,7 +663,7 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 		contenuActuel,
 		elementsValides,
 		isLoading,
-		isContenuLoading,
+		isContenuLoading: isContenuEffectiveLoading,
 		isCoursUnlocked,
 		isElementUnlocked,
 		fetchParcours,
@@ -521,6 +671,7 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 		fetchContenu,
 		prefetchCoursContenus,
 		validerElement,
+		skipVideoLocally,
 		clearData,
 	};
 } );

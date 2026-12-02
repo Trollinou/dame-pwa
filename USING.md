@@ -451,7 +451,14 @@ Le projet dispose d'une suite de contrôles automatisée exécutée localement e
 - **Type-Check** : Vérification des types TypeScript et templates Vue (`npm run type-check`).
 - **ESLint** : Validation du style de code JavaScript/TypeScript (`npm run lint`).
 - **Vitest** : Suite de tests unitaires PWA (`npm run test:unit`).
-- **Build Production** : Compilation Vite et génération du Service Worker PWA (`npm run build`).
+- **Builds Production** : Compilation Vite de la PWA principale (`npm run build`) et de la PWA autonome hors-ligne EEA (`npm run build:eea`).
+
+## PWA Autonome Hors-Ligne (`EEA`)
+
+Accessible sur `https://mon_site/eea/` (lorsque le plugin `ROI` est actif) :
+1. **Activation** : Par identifiants WordPress (Mode Individuel ou Club) ou par **code d'appairage Club** généré dans WordPress (`ROI > Appareils Hors-Ligne`). En Mode Club, un code PIN entraîneur (4–6 chiffres) protège la synchronisation et les réglages du poste.
+2. **Utilisation hors-ligne** : Sélection du profil élève, navigation via la barre d'onglets dédiée (*Apprentissage*, *Élève* pour changer d'élève en un clic en Mode Club, *Synchro* protégé par PIN en Mode Club), accès complet aux cours, leçons (images mises en cache localement), exercices interactifs et jeu contre Stockfish (`PlayPage`). Les vidéos indisponibles hors-ligne peuvent être contournées localement sans bloquer le parcours.
+3. **Synchronisation manuelle** : Depuis l'écran `Synchroniser` (protégé par PIN en Mode Club), vérification du manifeste serveur, aperçu des envois/téléchargements et mise à jour éventuelle de l'application avant confirmation explicite.
 
 ### 3. Pipeline GitHub Actions
 Déclenché à chaque `push` ou `pull_request` sur les branches `main` et `develop`, le workflow parallélise les jobs PHP 8.4 et Node 24 avec mise en cache optimisée (Composer, cache npm global et artefacts partagés) pour une exécution ultra-rapide sous les 60 secondes.

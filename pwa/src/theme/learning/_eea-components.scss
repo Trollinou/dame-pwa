@@ -1,0 +1,118 @@
+/**
+ * Styles dédiés à la PWA autonome hors-ligne EEA (École d'Échecs Autonome).
+ */
+
+.eea-container {
+	max-width: 680px;
+	margin: 0 auto;
+	padding-bottom: 32px;
+}
+
+.eea-hero-card {
+	margin-bottom: 16px;
+	border-radius: 16px;
+}
+
+.eea-ios-guide-card {
+	border: 2px solid var(--ion-color-warning);
+	border-radius: 16px;
+}
+
+.eea-locked-card {
+	border: 2px solid var(--ion-color-danger);
+	border-radius: 16px;
+}
+
+.eea-profile-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	margin-bottom: 12px;
+}
+
+.eea-group-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 16px;
+}
+
+.eea-profiles-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 12px;
+}
+
+.eea-profile-card {
+	margin: 0;
+	border-radius: 14px;
+}
+
+.eea-profile-card-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.eea-sync-step-box {
+	padding: 16px;
+	border-radius: 12px;
+	background: var(--ion-color-light);
+	margin-top: 12px;
+}
+
+.eea-sync-step-label {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	font-weight: 600;
+	margin-bottom: 8px;
+}
+
+.eea-manifest-stats {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 10px;
+	margin: 12px 0;
+}
+
+.eea-stat-pill {
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: var(--ion-color-light);
+}
+
+.eea-stat-value {
+	font-size: 1.2rem;
+	font-weight: 700;
+	display: block;
+}
+
+.eea-stat-label {
+	font-size: 0.8rem;
+	color: var(--ion-color-medium);
+}
+
+.eea-session-banner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 6px 12px;
+	background: var(--ion-color-light);
+	border-bottom: 1px solid var(--ion-border-color, rgba(0, 0, 0, 0.08));
+	font-size: 0.85rem;
+}
+
+.eea-pin-error {
+	color: var(--ion-color-danger);
+	font-size: 0.9rem;
+	margin-top: 8px;
+}
+
+.offline-video-card {
+	border-left: 4px solid var(--ion-color-warning);
+}

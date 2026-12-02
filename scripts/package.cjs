@@ -51,9 +51,10 @@ const tempDestDir = path.join(buildDir, pluginSlug);
 
 const pwaDir = path.join(rootDir, 'pwa');
 if (fs.existsSync(pwaDir)) {
-    console.log('📱 Compilation de la PWA...');
+    console.log('📱 Compilation de la PWA (dame-pwa + EEA)...');
     try {
         execSync('npm run build', { cwd: rootDir, stdio: 'inherit' });
+        execSync('npm run build:eea', { cwd: rootDir, stdio: 'inherit' });
     } catch (error) {
         console.error('❌ Erreur : Le build de la PWA a échoué. Packaging annulé.');
         process.exit(1);

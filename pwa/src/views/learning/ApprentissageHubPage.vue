@@ -19,7 +19,7 @@
           <ion-card
             class="hub-panel-card cours-panel"
             :button="canAccessCours"
-            :router-link="canAccessCours ? '/tabs/apprentissage/cours' : undefined"
+            :router-link="canAccessCours ? learningNav.coursListPath.value : undefined"
           >
 
             <ion-card-header>
@@ -159,6 +159,7 @@ import {
 } from '@ionic/vue';
 import { useAuthStore } from '@/stores/auth';
 import { useApprentissageStore } from '@/stores/apprentissage';
+import { useLearningNavigation } from '@/composables/learning/useLearningNavigation';
 import {
   schoolOutline,
   gameControllerOutline,
@@ -171,8 +172,9 @@ import {
 
 const authStore = useAuthStore();
 const apprentissageStore = useApprentissageStore();
+const learningNav = useLearningNavigation();
 
 const canAccessCours = computed(() => {
-  return authStore.isAuthenticated && authStore.canAccessApprentissage;
+  return apprentissageStore.canAccessCours;
 });
 </script>
