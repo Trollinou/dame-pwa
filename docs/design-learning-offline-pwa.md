@@ -175,7 +175,7 @@ export interface LearningDataProvider {
 ```
 
 #### Comportement des deux implémentations
-- **`OnlineRestProvider`** (utilisé par `dame-pwa`) : encapsule l'implémentation existante basée sur `TanStack Query` + `safeFetch` vers `/wp-json/roi/v1/*` avec l'en-tête `X-Selected-Identity`. Aucune modification du comportement réseau temps réel de `dame-pwa`.
+- **`OnlineRestProvider`** (utilisé par `dame-pwa`) : encapsule l'implémentation existante basée sur `TanStack Query` + `safeFetch` vers `/wp-json/roi/v1/*` avec l'en-tête `X-Selected-Identity`. Le store `useAuthStore` réconcilie automatiquement `selectedIdentity` au rafraîchissement de `/dame/v1/my-identities` (ex. bascule d'un `wp_virtual` obsolète vers la fiche `member_*` active) et aligne l'accès Apprentissage sur la règle par profil actif (`isSelectedIdentityActiveMember` / `canAccessApprentissageExercises` / `activeMemberIdentities`), avec un mode **accès libre** sans persistance (`isFreeAccessAdmin` / `isFreeAccessMode`) pour les comptes privilégiés non rattachés.
 - **`OfflineIndexedDbProvider`** (utilisé par `EEA`) :
   - Lit les parcours dans la table Dexie `courses` et filtre/annote `is_assigned` / `unlocked_by_assignment` selon `profiles.assignedCourseIds` du profil actif.
   - Lit les contenus dans la table Dexie `contents`.
@@ -183,7 +183,10 @@ export interface LearningDataProvider {
   - Enregistre les parties terminées dans `local_games` (statut `pending_sync`) avec génération d'un `clientUuid` (UUID v4) pour consultation immédiate dans `AnalysisPage` et envoi ultérieur lors de la synchronisation.
 
 #### Adaptations minimales des vues partagées (`pwa/src/views/learning/`)
-- `useApprentissageStore` délègue les lectures/écritures au `LearningDataProvider` actif tout en conservant **100 % des getters réactifs existants** (`coursAssignes`, `coursTroncCommun`, `niveauxDisponibles`, `isCoursUnlocked`, `isElementUnlocked`, `prochainContenuAReprendre`).
+- `useApprentissageStore` délègue les lectures/écritures au `LearningDataProvider` actif tout en conservant **100 % des getters réactifs existants** (`coursAssignes`, `coursTroncCommun`, `niveauxDisponibles`, `isCoursUnlocked`, `isElementUnlocked`, `prochainContenuAReprendre`), et expose `isFreeAccessMode` :
+  - En mode accès libre (`isFreeAccessAdmin` en ligne), `isCoursUnlocked` et `isElementUnlocked` retournent `true` sans prérequis, aucun appel `GET`/`POST /roi/v1/progression` n'est émis et les validations restent strictement en mémoire locale (`localFreeAccessValidated`).
+  - Pour un représentant légal pur (`rep_*`) ou un adhérent inactif sur la saison (`is_active_season === false`), `canAccessApprentissageExercises` bloque les appels `/roi/v1/parcours` et `/roi/v1/progression`.
+- `ApprentissageCoursListPage.vue` : affiche la bannière informative de mode accès libre lorsque `isFreeAccessMode` est actif, et affiche un écran dédié de blocage avec boutons de bascule en 1 clic vers les profils adhérents actifs du compte (`activeMemberIdentities`) lorsque `canAccessApprentissageExercises` est `false`.
 - `ContenuPage.vue` :
   - Si `provider.mode === 'offline'` et que le contenu est de type `video` alors que `navigator.onLine === false` (ou mode hors-ligne strict), affiche un panneau explicite *« Vidéo indisponible hors-ligne — connexion requise pour le visionnage »* accompagné d'un bouton **« Passer cet élément pour continuer »** qui déverrouille localement l'élément suivant dans le parcours **sans marquer la vidéo comme validée sur le serveur**.
   - Pour les leçons HTML contenant des images, un pipe/composant ou hook `DOMPurify` réécrit si nécessaire ou laisse le Service Worker / Cache API servir l'image locale depuis `roi-lesson-media-v1`.
@@ -456,11 +459,11 @@ Conformément au principe de réutilisation, les **4 contrôleurs existants** (`
 | `/devices/activate` | `POST` | Bearer JWT (`simple-jwt-login`) | Valide l'utilisateur WP, vérifie son droit d'accès apprentissage (ou rôle `administrator`/`entraineur` pour `club`), crée le Device Token et retourne `{ device_uuid, device_token, mode, allowed_member_ids }`. |
 | `/devices/pair` | `POST` | Public + `pairing_code` (rate-limited) | Consomme un code d'appairage Club à usage unique (TTL 15 min) et délivre le Device Token scopé `club`. |
 | `/devices/manifest` | `GET` | `X-ROI-Device-Token` | Retourne en < 5 Ko l'état du poste (`active` / `revoked` / `expired`), `min_required_app_version`, `server_catalog_version`, et les IDs modifiés/supprimés depuis `since_catalog` (`changed_course_ids`, `changed_content_ids`, `deleted_content_ids`, `media_urls_count`, `estimated_payload_kb`). |
-| `/progression` | `POST` | `X-ROI-Device-Token` (ou JWT) | Mode batch enrichi (`events[]`, max 200) avec `client_event_uuid`, fusion idempotente dans `roi_progression` et arbitrage via `reset_at`. |
+| `/progression` | `POST` | `X-ROI-Device-Token` (ou JWT) | Mode batch enrichi (`events[]`, max 200) avec `client_event_uuid`, fusion idempotente dans `roi_progression` et arbitrage via `reset_at`. En session WP, exige un adhérent actif (`403` pour inactifs/`rep_*`) ou retourne un no-op `persisted: false` en mode accès libre admin. |
 | `/games` | `POST` | `X-ROI-Device-Token` (ou JWT) | Mode upload-only enrichi (`client_uuid` unitaire ou lot `games[]`, max 50) avec dédoublonnage `_roi_game_client_uuid`. |
-| `/parcours` | `GET` | `X-ROI-Device-Token` (ou JWT) | Paramètre `include_all_audiences=1` (mode `club`) retournant tous les cours publiés et audiences pour filtrage local hors-ligne + en-tête `X-ROI-Catalog-Version`. |
+| `/parcours` | `GET` | `X-ROI-Device-Token` (ou JWT) | Paramètre `include_all_audiences=1` (mode `club`) retournant tous les cours publiés et audiences pour filtrage local hors-ligne + en-tête `X-ROI-Catalog-Version`. En session WP, vérifie `is_member_active()` (`403` si inactif/`rep_*`, catalogue complet pour admin en accès libre). |
 | `/contenu` | `GET` | `X-ROI-Device-Token` (ou JWT) | Mode batch `?ids=12,15,...` (max 50) retournant les contenus avec `media_urls` extraites côté serveur par `ROI\Services\Html_Processor`. |
-| `/progression` | `GET` | `X-ROI-Device-Token` (ou JWT) | Paramètre `scope=device` retournant `{ profiles: OfflineMinimizedProfile[] }`, projection minimisée RGPD des profils autorisés avec leurs progressions fusionnées et `reset_watermark_at`. |
+| `/progression` | `GET` | `X-ROI-Device-Token` (ou JWT) | Paramètre `scope=device` retournant `{ profiles: OfflineMinimizedProfile[] }`, projection minimisée RGPD des profils autorisés avec leurs progressions fusionnées et `reset_watermark_at`. En session WP, aligne `member_id`/`X-Selected-Identity` (`[]` en accès libre admin, `403` pour inactifs/`rep_*`). |
 | `/devices` & `/devices/{uuid}` & `/devices/pairing-codes` & `/devices/catalog/force-reset` | `GET` / `DELETE` / `POST` | `administrator` / `entraineur` | Administration des postes enregistrés, révocation (`allow_final_flush`), génération de codes d'appairage 15 min et forçage de resynchronisation complète du catalogue. |
 
 #### Extrait de contrat TypeScript cible (`roi/src/types/api/offline.ts`)

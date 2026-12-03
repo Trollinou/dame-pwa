@@ -38,7 +38,41 @@ export const useIdentitiesService = (
 			if ( ! response.ok ) {
 				throw new Error( 'Impossible de charger les identités.' );
 			}
-			return response.json();
+			const identities = ( await response.json() ) as Identity[];
+
+			if ( selectedIdentity.value && Array.isArray( identities ) ) {
+				const refreshed = identities.find(
+					( item ) => item.id === selectedIdentity.value?.id
+				);
+				if ( refreshed ) {
+					selectedIdentity.value = refreshed;
+					localStorage.setItem(
+						'dame_selected_identity',
+						JSON.stringify( refreshed )
+					);
+				} else if ( identities.length > 0 ) {
+					const fallbackActiveMember = identities.find(
+						( item ) =>
+							item.type === 'member' &&
+							item.member_id > 0 &&
+							( item.is_active_season ??
+								item.already_registered ??
+								false ) === true
+					);
+					const nextIdentity =
+						fallbackActiveMember ?? identities[ 0 ];
+					if ( nextIdentity ) {
+						selectedIdentity.value = nextIdentity;
+						localStorage.setItem(
+							'dame_selected_identity',
+							JSON.stringify( nextIdentity )
+						);
+						useAgendaStore().clearData();
+					}
+				}
+			}
+
+			return identities;
 		},
 	} );
 

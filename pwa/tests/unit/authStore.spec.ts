@@ -350,4 +350,71 @@ describe( 'useAuthStore — SDK 1.2.0 & 2FA', () => {
 			expect( consoleWarnSpy ).toHaveBeenCalled();
 		} );
 	} );
+
+	test( 'fetchMyIdentities reconciles stale wp_virtual selectedIdentity to active member identity', async () => {
+		await app.runWithContext( async () => {
+			localStorage.setItem( 'dame:jwt', 'active-jwt-token-123456' );
+			localStorage.setItem(
+				'dame_user',
+				JSON.stringify( {
+					name: 'Admin Adhérent',
+					email: 'admin@exemple.fr',
+					roles: [ 'administrator', 'membre' ],
+				} )
+			);
+			localStorage.setItem(
+				'dame_selected_identity',
+				JSON.stringify( {
+					id: 'wp_virtual',
+					name: 'Admin Adhérent',
+					type: 'admin',
+					member_id: 0,
+				} )
+			);
+
+			const identitiesPayload = [
+				{
+					id: 'member_77',
+					name: 'Admin Adhérent',
+					firstname: 'Admin',
+					type: 'member',
+					member_id: 77,
+					is_active_season: true,
+				},
+			];
+
+			vi.stubGlobal(
+				'fetch',
+				vi.fn().mockResolvedValue(
+					new Response( JSON.stringify( identitiesPayload ), {
+						status: 200,
+					} )
+				)
+			);
+
+			const authStore = useAuthStore();
+			authStore.jwtSdk.setTokens(
+				'active-jwt-token-123456',
+				'active-refresh-token'
+			);
+			vi.spyOn( authStore.jwtSdk, 'getValidJwt' ).mockResolvedValue(
+				'active-jwt-token-123456'
+			);
+			vi.spyOn( authStore.jwtSdk, 'fetchWithAuth' ).mockResolvedValue(
+				new Response( JSON.stringify( identitiesPayload ), {
+					status: 200,
+				} )
+			);
+			await authStore.fetchMyIdentities();
+
+			expect( authStore.selectedIdentity?.id ).toBe( 'member_77' );
+			expect( authStore.isSelectedIdentityActiveMember ).toBe( true );
+			expect( authStore.isFreeAccessAdmin ).toBe( false );
+			expect(
+				JSON.parse(
+					localStorage.getItem( 'dame_selected_identity' ) || '{}'
+				).id
+			).toBe( 'member_77' );
+		} );
+	} );
 } );

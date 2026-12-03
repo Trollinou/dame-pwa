@@ -223,6 +223,42 @@ export const useAuthStore = defineStore(
 			isAuthenticated
 		);
 
+		const isFreeAccessAdmin = computed(
+			() =>
+				isAuthenticated.value &&
+				isAdmin.value &&
+				selectedIdentity.value?.type === 'admin' &&
+				( selectedIdentity.value?.member_id ?? 0 ) === 0
+		);
+
+		const isSelectedIdentityActiveMember = computed(
+			() =>
+				isAuthenticated.value &&
+				selectedIdentity.value?.type === 'member' &&
+				( selectedIdentity.value?.member_id ?? 0 ) > 0 &&
+				( selectedIdentity.value?.is_active_season ??
+					selectedIdentity.value?.already_registered ??
+					false ) === true
+		);
+
+		const canAccessApprentissageExercises = computed(
+			() =>
+				canAccessApprentissage.value &&
+				( isSelectedIdentityActiveMember.value ||
+					isFreeAccessAdmin.value )
+		);
+
+		const activeMemberIdentities = computed( () =>
+			myIdentities.value.filter(
+				( identity ) =>
+					identity.type === 'member' &&
+					identity.member_id > 0 &&
+					( identity.is_active_season ??
+						identity.already_registered ??
+						false ) === true
+			)
+		);
+
 		const tryRefreshToken = async (
 			force = true
 		): Promise< string | null > => {
@@ -553,6 +589,10 @@ export const useAuthStore = defineStore(
 			getTokenExpiryInfo,
 			apprentissageAllowedRoles,
 			canAccessApprentissage,
+			isFreeAccessAdmin,
+			isSelectedIdentityActiveMember,
+			canAccessApprentissageExercises,
+			activeMemberIdentities,
 			myIdentities,
 			fetchMyIdentities,
 			isIdentitiesLoading,

@@ -48,6 +48,11 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 	const offlineParcoursLoading = ref( false );
 	const offlineSkipVersion = ref( 0 );
 
+	const isFreeAccessMode = computed(
+		() => ! isOfflineMode.value && authStore.isFreeAccessAdmin
+	);
+	const localFreeAccessValidated = ref< number[] >( [] );
+
 	const activeProfile = computed< LearningProfile | null >( () =>
 		provider.getActiveProfile()
 	);
@@ -84,7 +89,9 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 			authStore.selectedIdentity?.id || 'default',
 		] ),
 		enabled: computed(
-			() => ! isOfflineMode.value && authStore.isAuthenticated
+			() =>
+				! isOfflineMode.value &&
+				authStore.canAccessApprentissageExercises
 		),
 		queryFn: async () => {
 			const apiUrl = import.meta.env.VITE_API_BASE_URL;
@@ -114,7 +121,10 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 			authStore.selectedIdentity?.id || 'default',
 		] ),
 		enabled: computed(
-			() => ! isOfflineMode.value && authStore.isAuthenticated
+			() =>
+				! isOfflineMode.value &&
+				authStore.canAccessApprentissageExercises &&
+				! authStore.isFreeAccessAdmin
 		),
 		queryFn: async () => {
 			const apiUrl = import.meta.env.VITE_API_BASE_URL;
@@ -177,11 +187,15 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 			? offlineParcours.value
 			: queryParcours.value || []
 	);
-	const elementsValides = computed( () =>
-		isOfflineMode.value
-			? offlineProgression.value
-			: queryProgression.value || []
-	);
+	const elementsValides = computed( () => {
+		if ( isOfflineMode.value ) {
+			return offlineProgression.value;
+		}
+		if ( isFreeAccessMode.value ) {
+			return localFreeAccessValidated.value;
+		}
+		return queryProgression.value || [];
+	} );
 	const contenuActuel = computed( () =>
 		isOfflineMode.value
 			? offlineContenu.value
@@ -201,6 +215,9 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 	// Getters
 	const isCoursUnlocked = computed( () => {
 		return ( coursIndex: number ): boolean => {
+			if ( isFreeAccessMode.value ) {
+				return true;
+			}
 			const cours = parcours.value[ coursIndex ];
 			if ( ! cours ) {
 				return false;
@@ -296,6 +313,9 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 
 	const isElementUnlocked = computed( () => {
 		return ( coursIndex: number, playlistIndex: number ): boolean => {
+			if ( isFreeAccessMode.value ) {
+				return true;
+			}
 			if ( ! isCoursUnlocked.value( coursIndex ) ) {
 				return false;
 			}
@@ -396,6 +416,9 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 			}
 			return;
 		}
+		if ( ! authStore.canAccessApprentissageExercises ) {
+			return;
+		}
 		if ( force ) {
 			await queryClient.invalidateQueries( {
 				queryKey: [ 'parcours' ],
@@ -414,6 +437,12 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 			}
 			offlineProgression.value =
 				await provider.getProgression( profileId );
+			return;
+		}
+		if (
+			! authStore.canAccessApprentissageExercises ||
+			authStore.isFreeAccessAdmin
+		) {
 			return;
 		}
 		if ( force ) {
@@ -515,6 +544,18 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 					attemptsCount,
 				}
 			);
+			return;
+		}
+		if ( isFreeAccessMode.value ) {
+			if ( ! localFreeAccessValidated.value.includes( id ) ) {
+				localFreeAccessValidated.value = [
+					...localFreeAccessValidated.value,
+					id,
+				];
+			}
+			return;
+		}
+		if ( ! authStore.canAccessApprentissageExercises ) {
 			return;
 		}
 		const identityId = authStore.selectedIdentity?.id || 'default';
@@ -643,6 +684,7 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 		offlineParcours.value = [];
 		offlineProgression.value = [];
 		offlineContenu.value = null;
+		localFreeAccessValidated.value = [];
 		queryClient.removeQueries( { queryKey: [ 'parcours' ] } );
 		queryClient.removeQueries( { queryKey: [ 'progression' ] } );
 		queryClient.removeQueries( { queryKey: [ 'contenu' ] } );
@@ -650,6 +692,7 @@ export const useApprentissageStore = defineStore( 'apprentissage', () => {
 
 	return {
 		isOfflineMode,
+		isFreeAccessMode,
 		deviceMode,
 		activeProfile,
 		canAccessCours,

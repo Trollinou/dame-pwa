@@ -19,8 +19,47 @@
           </ion-toolbar>
         </ion-header>
 
+        <!-- Accès réservé aux profils adhérents actifs (ou admin accès libre) -->
+        <ion-card
+          v-if="!apprentissageStore.isOfflineMode && !authStore.canAccessApprentissageExercises"
+          class="learning-access-blocked-card"
+        >
+          <ion-card-header>
+            <div class="learning-access-blocked-header">
+              <ion-icon :icon="lockClosedOutline" color="warning"></ion-icon>
+              <ion-card-title>{{ accessBlockedTitle }}</ion-card-title>
+            </div>
+          </ion-card-header>
+          <ion-card-content>
+            <p>{{ accessBlockedMessage }}</p>
+
+            <div v-if="authStore.activeMemberIdentities.length > 0" class="learning-access-switch-section">
+              <p class="learning-access-switch-label">Basculer vers un profil actif :</p>
+              <div class="learning-access-switch-actions">
+                <ion-button
+                  v-for="member in authStore.activeMemberIdentities"
+                  :key="member.id"
+                  size="small"
+                  fill="solid"
+                  @click="switchToActiveMember(member)"
+                >
+                  <ion-icon slot="start" :icon="personOutline"></ion-icon>
+                  Continuer en tant que {{ member.firstname || member.name }}
+                </ion-button>
+              </div>
+            </div>
+
+            <div v-else class="learning-access-switch-section">
+              <ion-button fill="outline" size="small" router-link="/tabs/profil">
+                <ion-icon slot="start" :icon="personOutline"></ion-icon>
+                Gérer mes profils
+              </ion-button>
+            </div>
+          </ion-card-content>
+        </ion-card>
+
         <!-- État de chargement -->
-        <div v-if="apprentissageStore.isLoading" class="ion-text-center ion-padding spinner-container">
+        <div v-else-if="apprentissageStore.isLoading" class="ion-text-center ion-padding spinner-container">
           <ion-spinner name="crescent"></ion-spinner>
           <p>Chargement des parcours...</p>
         </div>
@@ -33,6 +72,10 @@
 
         <!-- Liste des cours -->
         <div v-else class="courses-wrapper">
+          <div v-if="apprentissageStore.isFreeAccessMode" class="learning-free-access-banner">
+            <ion-icon :icon="unlockOutlineFallback"></ion-icon>
+            <span>Mode accès libre (administrateur) — tous les exercices sont déverrouillés et ta progression n'est pas enregistrée.</span>
+          </div>
           <!-- CARTE REPRENDRE LA PROGRESSION -->
           <ion-card
             v-if="prochainAReprendre"
@@ -196,6 +239,8 @@ import {
   IonCardHeader,
   IonCardTitle,
   IonCardSubtitle,
+  IonCardContent,
+  IonButton,
   IonSegment,
   IonSegmentButton,
   IonLabel,
@@ -208,6 +253,7 @@ import {
 } from '@ionic/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { useAuthStore, type Identity } from '@/stores/auth';
 import { useApprentissageStore } from '@/stores/apprentissage';
 import { useLearningNavigation } from '@/composables/learning/useLearningNavigation';
 import type { CoursItem } from '@/types/roi';
@@ -215,14 +261,33 @@ import { decodeHtmlEntities } from '@/utils/stringUtils';
 import {
   schoolOutline,
   lockClosedOutline,
+  lockOpenOutline as unlockOutlineFallback,
+  personOutline,
   bookmarkOutline,
   playCircleOutline,
   arrowForwardOutline
 } from 'ionicons/icons';
 
 const route = useRoute();
+const authStore = useAuthStore();
 const apprentissageStore = useApprentissageStore();
 const learningNav = useLearningNavigation();
+
+const accessBlockedTitle = computed(() =>
+  authStore.selectedIdentity?.type === 'representative'
+    ? 'Accès réservé aux adhérents'
+    : 'Adhésion non active'
+);
+
+const accessBlockedMessage = computed(() =>
+  authStore.selectedIdentity?.type === 'representative'
+    ? 'Ton profil de responsable légal te permet de gérer le bénévolat et les pré-inscriptions, mais les cours et exercices sont réservés aux profils adhérents actifs.'
+    : "Ton adhésion n'est pas active sur la saison en cours pour ce profil. Renouvelle ton adhésion ou bascule vers un autre profil adhérent actif pour accéder aux exercices."
+);
+
+const switchToActiveMember = (member: Identity) => {
+  authStore.selectIdentity(member);
+};
 
 const selectedNiveau = ref<number | null>(null);
 const selectedChapitre = ref<string>('');
@@ -354,7 +419,10 @@ const isCourseUnlocked = (cours: CoursItem): boolean => {
 };
 
 const loadData = async (force = false) => {
-  if (apprentissageStore.canAccessCours) {
+  const canLoad = apprentissageStore.isOfflineMode
+    ? apprentissageStore.canAccessCours
+    : authStore.canAccessApprentissageExercises;
+  if (canLoad) {
     await Promise.all([
       apprentissageStore.fetchParcours(force),
       apprentissageStore.fetchProgression(force)
@@ -367,9 +435,16 @@ const handleRefresh = async (event: RefresherCustomEvent) => {
   event.target.complete();
 };
 
-watch(() => apprentissageStore.canAccessCours, () => {
-  loadData();
-});
+watch(
+  () => [
+    apprentissageStore.canAccessCours,
+    authStore.canAccessApprentissageExercises,
+    authStore.selectedIdentity?.id
+  ],
+  () => {
+    loadData();
+  }
+);
 
 onMounted(async () => {
   await loadData();

@@ -3,7 +3,7 @@
 ## 1. Outillage & MCP
 - Interdiction d'utiliser `get_repository_content` sur la racine. Utiliser uniquement `search_code` ou `get_file_content` ciblés.
 - Ne JAMAIS réécrire un fichier complet pour une modification. Fournir des diffs ou des fonctions isolées. Pas de disclaimers ni commentaires verbeux.
-- **Branches Dédiées pour Refactorisations** : Tout chantier transverse de refactorisation, audit ou optimisation de performances doit obligatoirement être réalisé sur une branche git dédiée (ex. `perf/...` ou `refactor/...`).
+- **Branches Dédiées pour Refactorisations** : Tout chantier transverse de refactorisation, audit ou optimisation de performances doit obligatoirement être réalisé sur une branche git dédiée (ex. `perf/...` ou `refactor/...`), **sauf si le dépôt est déjà sur une branche de fonctionnalité en cours (`feat/...`)** auquel cas rester sur la branche active sauf demande explicite de l'utilisateur.
 - **RESTRICTION MODULE `eg-chessboard`** : Interdiction STRICTE de modifier le code du dépôt `eg-chessboard`. En cas de bug, produire exclusivement un rapport de bug détaillé.
 - **Consolidation des scripts** : Tous les scripts d'outillage Node.js / packaging / synchronisation résident obligatoirement dans `scripts/`.
 - **Contrôle Qualité Pré-Packaging** : Le script de release (`scripts/package.cjs`) doit obligatoirement valider l'intégrité de la suite QA complète (`npm run type-check`, `npm run lint`, `npm run test:unit`, `phpstan`) avant de générer l'archive de production.
@@ -57,6 +57,11 @@
   - **Composants d'exercices & Modales lourdes** : Chargement obligatoire via `defineAsyncComponent(() => import(...))` dans les hubs de contenu (ex. `ContenuPage.vue`) et pour les fenêtres modales/tiroirs non visibles initialement.
   - **CSS Ionic (`main.ts`)** : N'importer que les feuilles strictement utiles (`core.css`, `normalize.css`, `structure.css`, `typography.css`, `padding.css`, `text-alignment.css`). Proscrire `float-elements.css` (incompatible LightningCSS), `text-transformation.css`, `flex-utils.css` et `display.css`.
 - **Ton Pédagogique Apprentissage (Tutoiement)** : Tous les textes d'interface des exercices, leçons et vidéos (consignes par défaut, aides de pied de carte, questions et messages de feedback) doivent impérativement employer le tutoiement (2ᵉ personne du singulier).
+- **Contrat d'Identités & Accès Apprentissage (PWA ↔ EEA)** :
+  - L'accès aux exercices et la persistance dans `wp_roi_progression` sont réservés aux profils `member_{id}` actifs (`is_active_season === true`, saison courante + recouvrement FFE `07-01` → `09-30`), évalués **par profil** et jamais au niveau global du compte WP.
+  - Pas de doublon `wp_virtual` / `rep_*` lorsqu'un utilisateur possède sa propre fiche adhérent active ; les anciens adhérents inactifs restent exposés par `my-identities` (`is_active_season: false`) uniquement pour la réinscription.
+  - Représentant légal pur (`rep_*`) : réservé au bénévolat et aux pré-inscriptions (HTTP 403 sur `parcours`/`progression`, bascule 1-clic vers les profils `member_{id}` actifs).
+  - Compte privilégié (`administrator`, `entraineur`, `staff`, `editor`) sans fiche adhérent active (`wp_virtual`, `member_id = 0`) : mode **accès libre** (tous les cours/exercices déverrouillés en mémoire, zéro persistance en base ou `wp_usermeta`).
 
 ## 5. API, Réseau & Caching Offline
 - **Appels HTTP** : Interdiction du `fetch` natif. Utiliser `safeFetch` (`src/utils/safeFetch.ts`) ou `fetchWpCollection` (`src/utils/wpApi.ts`).
