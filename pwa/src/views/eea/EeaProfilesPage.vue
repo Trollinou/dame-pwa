@@ -3,16 +3,11 @@
     <ion-header :translucent="true">
       <ion-toolbar>
         <ion-title>{{ sessionStore.mode === 'club' ? 'Choisis ton profil' : 'Sélection du profil' }}</ion-title>
-        <ion-buttons slot="end">
-          <ion-button @click="handleOpenSync" title="Espace Entraîneur / Synchronisation">
-            <ion-icon slot="icon-only" :icon="sessionStore.mode === 'club' ? lockClosedOutline : syncOutline"></ion-icon>
-          </ion-button>
-        </ion-buttons>
       </ion-toolbar>
     </ion-header>
 
     <ion-content :fullscreen="true" class="ion-padding">
-      <div class="safe-area-wrapper eea-container">
+      <div class="safe-area-wrapper eea-container eea-container--wide">
         <div class="eea-profile-toolbar">
           <ion-searchbar
             v-model="searchQuery"
@@ -55,70 +50,100 @@
             v-for="profile in filteredProfiles"
             :key="profile.memberId"
             button
-            class="eea-profile-card"
+            :class="[
+              'eea-profile-card',
+              { 'eea-profile-card--active': sessionStore.activeProfile?.memberId === profile.memberId },
+            ]"
             @click="chooseProfile(profile.memberId)"
           >
-            <ion-card-header>
-              <ion-card-title>{{ profile.displayName }}</ion-card-title>
-              <ion-card-subtitle v-if="profile.groups.length > 0">
-                {{ profile.groups.map((g) => g.name).join(' · ') }}
-              </ion-card-subtitle>
-            </ion-card-header>
-            <ion-card-content>
-              <div class="eea-profile-card-meta">
-                <ion-badge color="success">
-                  {{ profile.elementsValides.length }} validés
-                </ion-badge>
-                <ion-icon :icon="arrowForwardOutline" color="primary"></ion-icon>
+            <div class="eea-profile-card-body">
+              <MemberAvatarBadge
+                :avatar="profile.avatar"
+                :member-id="profile.memberId"
+                size="md"
+              />
+              <div class="eea-profile-card-name">
+                <div class="eea-profile-card-firstname">
+                  {{ profileDisplayLabels.get(profile.memberId)?.firstName || profile.displayName }}
+                </div>
+                <div
+                  v-if="profileDisplayLabels.get(profile.memberId)?.secondaryLabel"
+                  :class="[
+                    'eea-profile-card-lastname',
+                    { 'eea-profile-card-lastname--full': profileDisplayLabels.get(profile.memberId)?.isFullLastName },
+                  ]"
+                >
+                  {{ profileDisplayLabels.get(profile.memberId)?.secondaryLabel }}
+                </div>
               </div>
-            </ion-card-content>
+              <span
+                :class="[
+                  'eea-profile-progress-pill',
+                  { 'eea-profile-progress-pill--active': profile.elementsValides.length > 0 },
+                ]"
+              >
+                {{
+                  profile.elementsValides.length > 0
+                    ? `${profile.elementsValides.length} validé${profile.elementsValides.length > 1 ? 's' : ''}`
+                    : '0 validé'
+                }}
+              </span>
+            </div>
           </ion-card>
         </div>
       </div>
-
-      <EeaPinModal v-model:is-open="showPinModal" @verified="navigateToSync" />
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, computed, onMounted, watch } from 'vue';
 import {
   IonPage,
   IonHeader,
   IonToolbar,
   IonTitle,
-  IonButtons,
-  IonButton,
-  IonIcon,
   IonContent,
   IonSearchbar,
   IonBadge,
   IonChip,
   IonLabel,
   IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
+  useIonRouter,
 } from '@ionic/vue';
-import {
-  lockClosedOutline,
-  syncOutline,
-  arrowForwardOutline,
-} from 'ionicons/icons';
 import { useEeaSessionStore } from '@/stores/eeaSession';
 import { useApprentissageStore } from '@/stores/apprentissage';
-import EeaPinModal from '@/components/eea/EeaPinModal.vue';
+import { includesNormalized } from '@/utils/stringUtils';
+import { loadPieceSetStyle } from '@/composables/core/useChessThemeLoader';
+import {
+  buildProfileDisplayLabels,
+  resolveProfileAvatar,
+} from '@/utils/eeaProfileUtils';
+import MemberAvatarBadge from '@/components/shared/Avatar/MemberAvatarBadge.vue';
 
-const router = useRouter();
+const ionRouter = useIonRouter();
 const sessionStore = useEeaSessionStore();
 const apprentissageStore = useApprentissageStore();
 
 const searchQuery = ref('');
 const selectedGroupSlug = ref('');
-const showPinModal = ref(false);
+
+const profileDisplayLabels = computed(() =>
+  buildProfileDisplayLabels(sessionStore.profiles)
+);
+
+watch(
+  () => sessionStore.profiles,
+  (list) => {
+    const sets = new Set(
+      list.map((p) => resolveProfileAvatar(p.avatar, p.memberId).piece_set)
+    );
+    for (const set of sets) {
+      void loadPieceSetStyle(set);
+    }
+  },
+  { immediate: true }
+);
 
 onMounted(async () => {
   if (!sessionStore.isInitialized) {
@@ -139,39 +164,43 @@ const availableGroups = computed(() => {
 });
 
 const filteredProfiles = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase();
-  return sessionStore.profiles.filter((p) => {
-    if (
-      selectedGroupSlug.value &&
-      !p.groups.some((g) => g.slug === selectedGroupSlug.value)
-    ) {
-      return false;
-    }
-    if (!q) return true;
-    return (
-      p.displayName.toLowerCase().includes(q) ||
-      p.prenom.toLowerCase().includes(q) ||
-      p.nom.toLowerCase().includes(q)
-    );
-  });
+  const q = searchQuery.value.trim();
+  return sessionStore.profiles
+    .filter((p) => {
+      if (
+        selectedGroupSlug.value &&
+        !p.groups.some((g) => g.slug === selectedGroupSlug.value)
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        includesNormalized(p.displayName, q) ||
+        includesNormalized(p.prenom, q) ||
+        includesNormalized(p.nom, q)
+      );
+    })
+    .sort((a, b) => {
+      const firstCmp = (a.prenom || a.displayName).localeCompare(
+        b.prenom || b.displayName,
+        'fr',
+        { sensitivity: 'base' }
+      );
+      if (firstCmp !== 0) return firstCmp;
+      return (a.nom || '').localeCompare(b.nom || '', 'fr', {
+        sensitivity: 'base',
+      });
+    });
 });
 
 const chooseProfile = async (memberId: number) => {
-  sessionStore.selectProfile(memberId);
-  await apprentissageStore.fetchParcours(true);
-  await apprentissageStore.fetchProgression(true);
-  await router.push('/apprendre');
-};
-
-const handleOpenSync = () => {
-  if (sessionStore.mode === 'club') {
-    showPinModal.value = true;
-  } else {
-    void navigateToSync();
+  const isSameProfile = sessionStore.activeProfile?.memberId === memberId;
+  if (!isSameProfile) {
+    apprentissageStore.clearData();
+    sessionStore.selectProfile(memberId);
+    await apprentissageStore.fetchParcours(true);
+    await apprentissageStore.fetchProgression(true);
   }
-};
-
-const navigateToSync = async () => {
-  await router.push('/sync');
+  ionRouter.navigate('/apprendre', 'root', 'replace');
 };
 </script>

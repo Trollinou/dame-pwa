@@ -23,6 +23,7 @@ import {
 import { cacheLessonMediaUrls, garbageCollectMedia } from './mediaCache';
 import { hashClubPin } from './pinCrypto';
 import { encodeBase64Utf8 } from '@/stores/auth/jwtService';
+import type { MemberAvatarConfig } from '@/utils/eeaProfileUtils';
 
 const RESUME_SYNC_STORAGE_KEY = 'roi_learn_resume_sync';
 const RESUME_SYNC_TTL_MS = 3 * 60 * 1000;
@@ -40,6 +41,7 @@ export interface SyncPreviewSummary {
 	manifest: DeviceManifestResponse;
 	pendingProgressCount: number;
 	pendingGamesCount: number;
+	pendingAvatarsCount: number;
 	localAppVersion: string;
 	remoteAppVersion: string | null;
 	hasAppUpdate: boolean;
@@ -392,6 +394,9 @@ export class SyncEngine {
 			.where( 'syncStatus' )
 			.equals( 'pending' )
 			.count();
+		const pendingAvatarsCount = ( await this.db.profiles.toArray() ).filter(
+			( p ) => p.avatarPendingSync
+		).length;
 
 		const url = `${ auth.apiBaseUrl }/roi/v1/devices/manifest?since_catalog=${ encodeURIComponent(
 			sinceCatalog
@@ -483,6 +488,7 @@ export class SyncEngine {
 			manifest,
 			pendingProgressCount,
 			pendingGamesCount,
+			pendingAvatarsCount,
 			localAppVersion: this.localAppVersion,
 			remoteAppVersion,
 			hasAppUpdate,
@@ -512,6 +518,7 @@ export class SyncEngine {
 		} );
 		await this.pushOutboxProgress( auth );
 		await this.pushLocalGames( auth );
+		await this.pushProfileAvatars( auth );
 
 		// Étape 2 : Bascule Service Worker si mise à jour applicative en attente
 		if ( preview.hasAppUpdate && preview.swRegistration ) {
@@ -772,6 +779,78 @@ export class SyncEngine {
 		}
 	}
 
+	public async pushProfileAvatars(
+		authOverride?: DeviceAuthMetaRecord
+	): Promise< void > {
+		const auth = authOverride ?? ( await this.getAuthMetaOrThrow() );
+		const pending = ( await this.db.profiles.toArray() ).filter(
+			( p ) => p.avatarPendingSync && p.avatar
+		);
+
+		if ( pending.length === 0 ) {
+			return;
+		}
+
+		const resp = await fetchWithTimeout(
+			`${ auth.apiBaseUrl }/roi/v1/profiles/avatar`,
+			{
+				method: 'POST',
+				headers: this.buildDeviceHeaders( auth ),
+				body: JSON.stringify( {
+					avatars: pending.map( ( p ) => ( {
+						member_id: p.memberId,
+						avatar: p.avatar,
+					} ) ),
+				} ),
+			}
+		);
+
+		await this.handleRevocationIfAny( resp );
+
+		// Rétro-compatibilité tant que l'endpoint ROI n'est pas encore déployé
+		if (
+			resp.status === 404 ||
+			resp.status === 405 ||
+			resp.status === 501
+		) {
+			return;
+		}
+
+		if ( ! resp.ok ) {
+			throw new Error(
+				`Échec de l'envoi des avatars (${ resp.status }).`
+			);
+		}
+
+		const data = ( await resp.json().catch( () => ( {} ) ) ) as {
+			results?: Array< { member_id: number; status: string } >;
+		};
+		const ackedMemberIds = new Set< number >(
+			( data.results || [] )
+				.filter(
+					( r ) =>
+						r.status === 'accepted' ||
+						r.status === 'ignored_older'
+				)
+				.map( ( r ) => Number( r.member_id ) )
+		);
+
+		const targetIds =
+			ackedMemberIds.size > 0
+				? Array.from( ackedMemberIds )
+				: pending.map( ( p ) => p.memberId );
+
+		if ( targetIds.length > 0 ) {
+			await this.db.transaction( 'rw', this.db.profiles, async () => {
+				for ( const memberId of targetIds ) {
+					await this.db.profiles.update( memberId, {
+						avatarPendingSync: false,
+					} );
+				}
+			} );
+		}
+	}
+
 	private async pullCatalogAndFinalize(
 		auth: DeviceAuthMetaRecord,
 		manifest: DeviceManifestResponse,
@@ -973,6 +1052,23 @@ export class SyncEngine {
 				for ( const srv of profilesData.profiles || [] ) {
 					incomingIds.add( srv.member_id );
 					const prev = existingMap.get( srv.member_id );
+					const srvWithAvatar = srv as typeof srv & {
+						avatar?: MemberAvatarConfig | null;
+					};
+					let resolvedAvatar: MemberAvatarConfig | null =
+						prev?.avatar ?? null;
+					let resolvedAvatarPending = Boolean(
+						prev?.avatarPendingSync
+					);
+					if ( ! resolvedAvatarPending ) {
+						if (
+							srvWithAvatar.avatar !== undefined &&
+							srvWithAvatar.avatar !== null
+						) {
+							resolvedAvatar = srvWithAvatar.avatar;
+						}
+						resolvedAvatarPending = false;
+					}
 					profileRecords.push( {
 						memberId: srv.member_id,
 						nom: srv.nom,
@@ -989,6 +1085,8 @@ export class SyncEngine {
 						resetWatermarkAt: srv.reset_watermark_at,
 						localOverrideSkippedVideos:
 							prev?.localOverrideSkippedVideos ?? [],
+						avatar: resolvedAvatar,
+						avatarPendingSync: resolvedAvatarPending,
 					} );
 				}
 

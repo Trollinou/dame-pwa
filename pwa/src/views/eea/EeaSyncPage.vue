@@ -2,9 +2,6 @@
   <ion-page>
     <ion-header :translucent="true">
       <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/profiles"></ion-back-button>
-        </ion-buttons>
         <ion-title>Synchronisation & Poste</ion-title>
       </ion-toolbar>
     </ion-header>
@@ -76,6 +73,7 @@
                 </li>
                 <li>Progressions à envoyer : {{ preview.pendingProgressCount }}</li>
                 <li>Parties à envoyer : {{ preview.pendingGamesCount }}</li>
+                <li v-if="preview.pendingAvatarsCount > 0">Avatars à envoyer : {{ preview.pendingAvatarsCount }}</li>
                 <li>Cours modifiés : {{ preview.manifest.delta.changed_course_ids.length }}</li>
                 <li>Contenus à télécharger : {{ preview.manifest.delta.changed_content_ids.length }}</li>
                 <li>Images à mettre en cache : {{ preview.manifest.delta.media_urls_count }}</li>
@@ -167,14 +165,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   IonPage,
   IonHeader,
   IonToolbar,
-  IonButtons,
-  IonBackButton,
   IonTitle,
   IonContent,
   IonCard,
@@ -189,6 +185,7 @@ import {
   IonItem,
   IonInput,
   alertController,
+  onIonViewWillEnter,
 } from '@ionic/vue';
 import { useEeaSessionStore } from '@/stores/eeaSession';
 import { useApprentissageStore } from '@/stores/apprentissage';
@@ -213,7 +210,10 @@ const syncStepIndex = ref(0);
 const syncTotalSteps = ref(4);
 const inactivityMinutes = ref(15);
 
-onMounted(async () => {
+onIonViewWillEnter(async () => {
+  preview.value = null;
+  errorMsg.value = '';
+  successMsg.value = '';
   await sessionStore.loadFromDb();
   inactivityMinutes.value = sessionStore.authMeta?.inactivityMinutes || 15;
 });

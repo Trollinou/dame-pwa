@@ -322,6 +322,9 @@ Dans l'onglet **Profil** (lorsque l'utilisateur est connecté), un panneau dépl
    - Bouton **"Enregistrer mon style d'échiquier"** confirmant l'enregistrement avec notification toast.
    - Bouton **"Rétablir les valeurs par défaut"** pour revenir rapidement à la combinaison par défaut (CBurnett & Brown).
    - Les choix sont immédiatement appliqués sur tous les échiquiers (Partie, Analyse, Diagrammes, Puzzles et Exercices interactifs).
+6. **Avatar Pièce d'Échecs Personnalisable (Adhérents)** :
+   - Sur un profil adhérent actif (`member_id > 0`), un clic sur le médaillon en haut de **Mon Profil** (repéré par un badge crayon) ouvre le sélecteur d'avatar : choix de la pièce (6 pièces × blanc/noir), de la couleur de pastille (10 couleurs) et du style de pièces parmi les 10 jeux `eg-chessboard`.
+   - Chaque adhérent lié à un compte famille conserve son propre avatar, affiché sur l'écran *« Qui êtes-vous ? »*, dans *« Membres associés »*, dans la barre d'onglets et synchronisé automatiquement avec la PWA hors-ligne `EEA`.
 
 ## Espace Administration & Gestion Club (Adhérents, Contacts, Événements, HelloAsso, Bénévolat, Messages)
 
@@ -457,8 +460,8 @@ Le projet dispose d'une suite de contrôles automatisée exécutée localement e
 
 Accessible sur `https://mon_site/eea/` (lorsque le plugin `ROI` est actif) :
 1. **Activation** : Par identifiants WordPress (Mode Individuel ou Club) ou par **code d'appairage Club** généré dans WordPress (`ROI > Appareils Hors-Ligne`). En Mode Club, un code PIN entraîneur (4–6 chiffres) protège la synchronisation et les réglages du poste.
-2. **Utilisation hors-ligne** : Sélection du profil élève, navigation via la barre d'onglets dédiée (*Apprentissage*, *Élève* pour changer d'élève en un clic en Mode Club, *Synchro* protégé par PIN en Mode Club), accès complet aux cours, leçons (images mises en cache localement), exercices interactifs et jeu contre Stockfish (`PlayPage`). Les vidéos indisponibles hors-ligne peuvent être contournées localement sans bloquer le parcours.
-3. **Synchronisation manuelle** : Depuis l'écran `Synchroniser` (protégé par PIN en Mode Club), vérification du manifeste serveur, aperçu des envois/téléchargements et mise à jour éventuelle de l'application avant confirmation explicite.
+2. **Utilisation hors-ligne** : Sélection du profil élève sur une grille responsive (2 à 4 colonnes) triée par prénom avec recherche sans distinction d'accents et affichage adapté aux enfants (prénom, initiales du nom ou nom complet en cas d'homonymie), navigation via la barre d'onglets persistante (*Apprentissage*, *Profil* en conservant la session active, *Synchro* protégé par PIN en Mode Club), personnalisation de l'avatar pièce d'échecs depuis le Hub Apprentissage, accès complet aux cours, leçons (images mises en cache localement), exercices interactifs et jeu contre Stockfish (`PlayPage`). Les vidéos indisponibles hors-ligne peuvent être contournées localement sans bloquer le parcours.
+3. **Synchronisation manuelle** : Depuis l'onglet `Synchro` (protégé par PIN en Mode Club), vérification du manifeste serveur, aperçu des envois (progressions, parties, avatars) / téléchargements et mise à jour éventuelle de l'application avant confirmation explicite.
 
 ### 3. Pipeline GitHub Actions
 Déclenché à chaque `push` ou `pull_request` sur les branches `main` et `develop`, le workflow parallélise les jobs PHP 8.4 et Node 24 avec mise en cache optimisée (Composer, cache npm global et artefacts partagés) pour une exécution ultra-rapide sous les 60 secondes.

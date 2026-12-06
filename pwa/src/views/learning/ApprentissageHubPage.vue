@@ -3,6 +3,26 @@
     <ion-header :translucent="true">
       <ion-toolbar>
         <ion-title>Apprentissage</ion-title>
+        <ion-buttons
+          v-if="apprentissageStore.isOfflineMode && eeaSessionStore.activeProfile"
+          slot="end"
+        >
+          <ion-button
+            class="eea-hub-avatar-btn"
+            title="Personnaliser mon avatar"
+            aria-label="Personnaliser mon avatar"
+            @click="showAvatarModal = true"
+          >
+            <MemberAvatarBadge
+              :avatar="eeaSessionStore.activeProfile.avatar"
+              :member-id="eeaSessionStore.activeProfile.memberId"
+              size="sm"
+            />
+            <span class="eea-hub-avatar-name">
+              {{ eeaSessionStore.activeProfile.prenom || eeaSessionStore.activeProfile.displayName }}
+            </span>
+          </ion-button>
+        </ion-buttons>
       </ion-toolbar>
     </ion-header>
 
@@ -138,16 +158,22 @@
         </div>
       </div>
     </ion-content>
+
+    <EeaAvatarModal
+      v-if="apprentissageStore.isOfflineMode && eeaSessionStore.activeProfile"
+      v-model:is-open="showAvatarModal"
+    />
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, defineAsyncComponent, ref } from 'vue';
 import {
   IonPage,
   IonHeader,
   IonToolbar,
   IonTitle,
+  IonButtons,
   IonContent,
   IonCard,
   IonCardHeader,
@@ -159,7 +185,9 @@ import {
 } from '@ionic/vue';
 import { useAuthStore } from '@/stores/auth';
 import { useApprentissageStore } from '@/stores/apprentissage';
+import { useEeaSessionStore } from '@/stores/eeaSession';
 import { useLearningNavigation } from '@/composables/learning/useLearningNavigation';
+import MemberAvatarBadge from '@/components/shared/Avatar/MemberAvatarBadge.vue';
 import {
   schoolOutline,
   gameControllerOutline,
@@ -170,9 +198,15 @@ import {
   constructOutline
 } from 'ionicons/icons';
 
+const EeaAvatarModal = defineAsyncComponent(
+  () => import('@/components/eea/EeaAvatarModal.vue')
+);
+
 const authStore = useAuthStore();
 const apprentissageStore = useApprentissageStore();
+const eeaSessionStore = useEeaSessionStore();
 const learningNav = useLearningNavigation();
+const showAvatarModal = ref(false);
 
 const canAccessCours = computed(() => {
   return apprentissageStore.canAccessCours;

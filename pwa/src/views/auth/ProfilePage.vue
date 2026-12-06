@@ -16,7 +16,24 @@
               <!-- En-tête du profil -->
               <div class="profile-header">
                 <div class="avatar-container">
-                  <ion-icon :icon="personCircleOutline" class="avatar-icon"></ion-icon>
+                  <button
+                    v-if="canCustomizeAvatar"
+                    type="button"
+                    class="profile-avatar-btn"
+                    title="Personnaliser votre avatar"
+                    aria-label="Personnaliser votre avatar"
+                    @click="showAvatarModal = true"
+                  >
+                    <MemberAvatarBadge
+                      :avatar="memberAvatarStore.getAvatar(activeMemberId)"
+                      :member-id="activeMemberId"
+                      size="md"
+                    />
+                    <span class="profile-avatar-edit-badge" aria-hidden="true">
+                      <ion-icon :icon="pencilOutline"></ion-icon>
+                    </span>
+                  </button>
+                  <ion-icon v-else :icon="personCircleOutline" class="avatar-icon"></ion-icon>
                 </div>
                 <div class="profile-header-info">
                   <h2>{{ authStore.selectedIdentity?.name || authStore.user?.name }}</h2>
@@ -82,7 +99,15 @@
                     :key="member.member_id"
                     class="dame-list-item"
                   >
-                    <ion-icon slot="start" :icon="personOutline" class="member-icon"></ion-icon>
+                    <MemberAvatarBadge
+                      v-if="authStore.isRoiActive && member.member_id > 0"
+                      slot="start"
+                      :avatar="memberAvatarStore.getAvatar(member.member_id)"
+                      :member-id="member.member_id"
+                      size="sm"
+                      class="member-avatar-slot"
+                    />
+                    <ion-icon v-else slot="start" :icon="personOutline" class="member-icon"></ion-icon>
                     <ion-label>
                       <h4>{{ member.firstname }} {{ member.name || '' }}</h4>
                       <p>Adhérent</p>
@@ -179,6 +204,17 @@
 
         </div>
       </div>
+
+      <MemberAvatarModal
+        v-if="canCustomizeAvatar"
+        v-model:is-open="showAvatarModal"
+        :member-id="activeMemberId"
+        :display-name="authStore.selectedIdentity?.firstname || authStore.selectedIdentity?.name || ''"
+        :initial-avatar="memberAvatarStore.getAvatar(activeMemberId)"
+        :saving="memberAvatarStore.isSaving"
+        :informal="false"
+        @save="handleSaveAvatar"
+      />
     </ion-content>
   </ion-page>
 </template>
@@ -213,22 +249,40 @@ import {
   personAddOutline,
   informationCircleOutline,
   cloudDownloadOutline,
-  refreshOutline
+  refreshOutline,
+  pencilOutline
 } from 'ionicons/icons';
 import { computed, ref, defineAsyncComponent } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { useMemberAvatarStore } from '@/stores/memberAvatar';
 import { usePwaUpdate } from '@/composables/core/usePwaUpdate';
 import { useFeedback } from '@/composables/core/useFeedback';
+import MemberAvatarBadge from '@/components/shared/Avatar/MemberAvatarBadge.vue';
+import type { MemberAvatarConfig } from '@/utils/eeaProfileUtils';
 
 const ChessThemeCustomizer = defineAsyncComponent(() => import('@/components/auth/profile/ChessThemeCustomizer.vue'));
+const MemberAvatarModal = defineAsyncComponent(() => import('@/components/shared/Avatar/MemberAvatarModal.vue'));
 
 const router = useRouter();
 const ionRouter = useIonRouter();
 const authStore = useAuthStore();
+const memberAvatarStore = useMemberAvatarStore();
 const { appVersion, isChecking, checkForUpdates, clearCacheAndReload } = usePwaUpdate();
-const { showInfo, showSuccess } = useFeedback();
+const { showInfo, showSuccess, showError } = useFeedback();
 const identitiesCount = ref(0);
+const showAvatarModal = ref(false);
+
+const activeMemberId = computed(() =>
+  authStore.selectedIdentity?.type === 'member' &&
+  (authStore.selectedIdentity.member_id ?? 0) > 0
+    ? authStore.selectedIdentity.member_id
+    : 0
+);
+
+const canCustomizeAvatar = computed(
+  () => authStore.isRoiActive && activeMemberId.value > 0
+);
 
 const handleCheckUpdate = async () => {
   const result = await checkForUpdates();
@@ -258,7 +312,23 @@ const checkMultipleIdentities = async () => {
 
 onIonViewWillEnter(() => {
   checkMultipleIdentities();
+  void memberAvatarStore.fetchAvatars();
 });
+
+const handleSaveAvatar = async (avatar: MemberAvatarConfig) => {
+  if (activeMemberId.value <= 0) return;
+  try {
+    await memberAvatarStore.saveAvatar(activeMemberId.value, avatar);
+    showAvatarModal.value = false;
+    showSuccess('Avatar mis à jour !');
+  } catch (error) {
+    showError(
+      error instanceof Error
+        ? error.message
+        : "Erreur lors de l'enregistrement de l'avatar."
+    );
+  }
+};
 
 const identityTypeText = computed(() => {
   const type = authStore.selectedIdentity?.type;

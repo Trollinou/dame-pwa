@@ -9,6 +9,7 @@ import {
 	purgeAllOfflineData,
 } from '@/services/offline/db';
 import { hashClubPin, verifyClubPin } from '@/services/offline/pinCrypto';
+import type { MemberAvatarConfig } from '@/utils/eeaProfileUtils';
 
 const ACTIVE_PROFILE_STORAGE_KEY = 'roi_learn_active_profile_id';
 
@@ -26,6 +27,7 @@ export const useEeaSessionStore = defineStore( 'eeaSession', () => {
 	const activeProfileId = ref< number | null >( null );
 	const pendingOutboxCount = ref( 0 );
 	const pendingGamesCount = ref( 0 );
+	const pendingAvatarsCount = ref( 0 );
 	const storageDiagnostic = ref< StorageDiagnostic >( {
 		persisted: false,
 		usageBytes: 0,
@@ -57,7 +59,10 @@ export const useEeaSessionStore = defineStore( 'eeaSession', () => {
 		);
 	} );
 	const totalPendingCount = computed(
-		() => pendingOutboxCount.value + pendingGamesCount.value
+		() =>
+			pendingOutboxCount.value +
+			pendingGamesCount.value +
+			pendingAvatarsCount.value
 	);
 
 	const refreshStorageDiagnostic = async (): Promise< void > => {
@@ -103,6 +108,9 @@ export const useEeaSessionStore = defineStore( 'eeaSession', () => {
 			.where( 'syncStatus' )
 			.equals( 'pending' )
 			.count();
+		pendingAvatarsCount.value = (
+			await offlineDb.profiles.toArray()
+		).filter( ( p ) => p.avatarPendingSync ).length;
 	};
 
 	const loadFromDb = async (): Promise< void > => {
@@ -222,6 +230,34 @@ export const useEeaSessionStore = defineStore( 'eeaSession', () => {
 		selectProfile( null );
 	};
 
+	const updateActiveProfileAvatar = async (
+		avatar: MemberAvatarConfig
+	): Promise< void > => {
+		if ( ! activeProfile.value ) {
+			return;
+		}
+		const targetMemberId = activeProfile.value.memberId;
+		const stamped: MemberAvatarConfig = {
+			...avatar,
+			updated_at: new Date().toISOString(),
+		};
+		await offlineDb.profiles.update( targetMemberId, {
+			avatar: stamped,
+			avatarPendingSync: true,
+		} );
+		const idx = profiles.value.findIndex(
+			( p ) => p.memberId === targetMemberId
+		);
+		if ( idx !== -1 && profiles.value[ idx ] ) {
+			profiles.value[ idx ] = {
+				...profiles.value[ idx ],
+				avatar: stamped,
+				avatarPendingSync: true,
+			};
+		}
+		await refreshCounts();
+	};
+
 	const resetInactivityTimer = (): void => {
 		if ( inactivityTimer ) {
 			clearTimeout( inactivityTimer );
@@ -289,6 +325,7 @@ export const useEeaSessionStore = defineStore( 'eeaSession', () => {
 		activeProfile,
 		pendingOutboxCount,
 		pendingGamesCount,
+		pendingAvatarsCount,
 		totalPendingCount,
 		storageDiagnostic,
 		isActivated,
@@ -307,6 +344,7 @@ export const useEeaSessionStore = defineStore( 'eeaSession', () => {
 		updateInactivityMinutes,
 		selectProfile,
 		clearActiveProfile,
+		updateActiveProfileAvatar,
 		startInactivityMonitor,
 		lockAndPurge,
 		resetDeviceCompletely,

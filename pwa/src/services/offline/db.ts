@@ -5,6 +5,7 @@ import type {
 	OfflineDeviceMode,
 	PlaylistItem,
 } from '@/types/roi';
+import type { MemberAvatarConfig } from '@/utils/eeaProfileUtils';
 
 export const EEA_MEDIA_CACHE_NAME = 'roi-lesson-media-v1';
 export const EEA_DB_NAME = 'roi_learning_offline_db';
@@ -43,6 +44,8 @@ export interface OfflineProfileRecord {
 	progressionMeta: Record< number, { validatedAt: string } >;
 	resetWatermarkAt: string | null;
 	localOverrideSkippedVideos: number[];
+	avatar?: MemberAvatarConfig | null;
+	avatarPendingSync?: boolean;
 }
 
 export interface OfflineCourseRecord {

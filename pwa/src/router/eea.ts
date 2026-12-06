@@ -4,51 +4,9 @@ import { useEeaSessionStore } from '@/stores/eeaSession';
 
 const routes: Array< RouteRecordRaw > = [
 	{
-		path: '/',
-		redirect: '/profiles',
-	},
-	{
 		path: '/activation',
 		name: 'EeaActivation',
 		component: () => import( '@/views/eea/EeaActivationPage.vue' ),
-	},
-	{
-		path: '/profiles',
-		name: 'EeaProfiles',
-		component: () => import( '@/views/eea/EeaProfilesPage.vue' ),
-	},
-	{
-		path: '/sync',
-		name: 'EeaSync',
-		component: () => import( '@/views/eea/EeaSyncPage.vue' ),
-	},
-	{
-		path: '/apprendre',
-		component: () => import( '@/views/eea/EeaTabsPage.vue' ),
-		children: [
-			{
-				path: '',
-				name: 'EeaApprendreHub',
-				component: () =>
-					import( '@/views/learning/ApprentissageHubPage.vue' ),
-			},
-			{
-				path: 'cours',
-				name: 'EeaApprendreCoursList',
-				component: () =>
-					import( '@/views/learning/ApprentissageCoursListPage.vue' ),
-			},
-			{
-				path: 'cours/:id',
-				name: 'EeaApprendreCours',
-				component: () => import( '@/views/learning/CoursPage.vue' ),
-			},
-			{
-				path: 'contenu/:id',
-				name: 'EeaApprendreContenu',
-				component: () => import( '@/views/learning/ContenuPage.vue' ),
-			},
-		],
 	},
 	{
 		path: '/play',
@@ -59,6 +17,48 @@ const routes: Array< RouteRecordRaw > = [
 		path: '/analysis',
 		name: 'EeaAnalysis',
 		component: () => import( '@/views/learning/AnalysisPage.vue' ),
+	},
+	{
+		path: '/',
+		component: () => import( '@/views/eea/EeaTabsPage.vue' ),
+		children: [
+			{
+				path: '',
+				redirect: '/profiles',
+			},
+			{
+				path: 'profiles',
+				name: 'EeaProfiles',
+				component: () => import( '@/views/eea/EeaProfilesPage.vue' ),
+			},
+			{
+				path: 'sync',
+				name: 'EeaSync',
+				component: () => import( '@/views/eea/EeaSyncPage.vue' ),
+			},
+			{
+				path: 'apprendre',
+				name: 'EeaApprendreHub',
+				component: () =>
+					import( '@/views/learning/ApprentissageHubPage.vue' ),
+			},
+			{
+				path: 'apprendre/cours',
+				name: 'EeaApprendreCoursList',
+				component: () =>
+					import( '@/views/learning/ApprentissageCoursListPage.vue' ),
+			},
+			{
+				path: 'apprendre/cours/:id',
+				name: 'EeaApprendreCours',
+				component: () => import( '@/views/learning/CoursPage.vue' ),
+			},
+			{
+				path: 'apprendre/contenu/:id',
+				name: 'EeaApprendreContenu',
+				component: () => import( '@/views/learning/ContenuPage.vue' ),
+			},
+		],
 	},
 	{
 		path: '/:pathMatch(.*)*',

@@ -31,6 +31,7 @@ import { useBenevolatStore } from './benevolat';
 import { useTournamentStore } from './tournament';
 import { useNewsStore } from './news';
 import { useApprentissageStore } from './apprentissage';
+import { useMemberAvatarStore } from './memberAvatar';
 
 export type { AssociatedMember, Identity };
 
@@ -103,6 +104,7 @@ export const useAuthStore = defineStore(
 			useTournamentStore().clearData();
 			useNewsStore().clearData();
 			useApprentissageStore().clearData();
+			useMemberAvatarStore().clearData();
 		};
 
 		const jwtSdk = createJwtSdk(

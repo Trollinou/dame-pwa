@@ -4,8 +4,9 @@
       <ion-router-outlet></ion-router-outlet>
       <ion-tab-bar v-show="!isContenuPage" slot="bottom">
         <ion-tab-button
-          tab="apprentissage"
+          tab="apprendre"
           href="/apprendre"
+          :disabled="!sessionStore.activeProfile"
           @click.capture="handleLearningTabClick($event)"
         >
           <ion-icon :icon="schoolOutline" />
@@ -16,7 +17,7 @@
           v-if="showProfileTab"
           tab="profiles"
           href="/profiles"
-          @click.capture="handleSwitchProfileClick($event)"
+          @click.capture="handleProfileTabClick($event)"
         >
           <ion-icon :icon="peopleOutline" />
           <ion-label>{{ profileTabLabel }}</ion-label>
@@ -42,7 +43,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import {
   IonPage,
   IonTabs,
@@ -61,14 +62,11 @@ import {
   syncOutline,
 } from 'ionicons/icons';
 import { useEeaSessionStore } from '@/stores/eeaSession';
-import { useApprentissageStore } from '@/stores/apprentissage';
 import EeaPinModal from '@/components/eea/EeaPinModal.vue';
 
 const route = useRoute();
-const router = useRouter();
 const ionRouter = useIonRouter();
 const sessionStore = useEeaSessionStore();
-const apprentissageStore = useApprentissageStore();
 const showPinModal = ref(false);
 
 const isContenuPage = computed(() =>
@@ -89,30 +87,32 @@ const profileTabLabel = computed(() => {
 const handleLearningTabClick = (event: Event) => {
   event.preventDefault();
   event.stopPropagation();
+  if (!sessionStore.activeProfile) return;
   if (route.path !== '/apprendre') {
     ionRouter.navigate('/apprendre', 'root', 'replace');
   }
 };
 
-const handleSwitchProfileClick = (event: Event) => {
+const handleProfileTabClick = (event: Event) => {
   event.preventDefault();
   event.stopPropagation();
-  sessionStore.clearActiveProfile();
-  apprentissageStore.clearData();
-  void router.replace('/profiles');
+  if (route.path !== '/profiles') {
+    ionRouter.navigate('/profiles', 'root', 'replace');
+  }
 };
 
 const handleSyncTabClick = (event: Event) => {
   event.preventDefault();
   event.stopPropagation();
+  if (route.path === '/sync') return;
   if (sessionStore.mode === 'club') {
     showPinModal.value = true;
   } else {
-    void navigateToSync();
+    navigateToSync();
   }
 };
 
-const navigateToSync = async () => {
-  await router.push('/sync');
+const navigateToSync = () => {
+  ionRouter.navigate('/sync', 'root', 'replace');
 };
 </script>
