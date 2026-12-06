@@ -6,6 +6,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- **Onglets de chapitres colorés (`ApprentissageCoursListPage.vue`, `_learning-components.scss`)** : attribution de la couleur Ionic de chaque chapitre (`chapitre_couleur`, repli sur `primary`) aux onglets de la section *Méthode EEF* dans *Cours & Parcours* via classes `.chapter-color-*` (fond teinté et bordure colorée au repos, couleur pleine à l'état actif, compatible clair/sombre et iOS/MD).
 - **Icônes PWA EEA (`pwa/eea.html`)** : préfixage par `/` des balises `<link rel="icon">` et `<link rel="apple-touch-icon">` (`/assets/icon/icon-eea-192.png`, `/assets/icon/apple-touch-icon-eea.png`) afin que Vite préfixe `base: '/__EEA_ASSETS_BASE__/'` et que `Plugin::serve_eea_shell()` résolve leurs URLs sur `/eea/` (correction des 404).
 - **Navigation par onglets EEA persistante & refonte des tuiles Profil (`router/eea.ts`, `EeaTabsPage.vue`, `EeaProfilesPage.vue`, `EeaSyncPage.vue`, `eeaProfileUtils.ts`, `_eea-components.scss`)** :
   - Rattachement de `/profiles` et `/sync` sous `EeaTabsPage.vue` (route parente `/`) afin de maintenir la barre d'onglets visible sur les 3 onglets (*Apprentissage*, *Profil*, *Synchro*), conservation du profil actif au clic sur l'onglet Profil (retour instantané en cas de missclick), suppression du bouton retour de `EeaSyncPage.vue` et des contrôles redondants dans `EeaProfilesPage.vue`.

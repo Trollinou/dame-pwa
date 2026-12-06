@@ -186,6 +186,7 @@
                 :key="chap.nom"
                 :value="chap.nom"
                 class="chapter-segment-btn"
+                :class="`chapter-color-${chap.couleur}`"
               >
                 <ion-label>
                   {{ getShortChapterLabel(chap.nom) }}
@@ -296,8 +297,26 @@ const hasUserSelectedChapter = ref(false);
 
 const prochainAReprendre = computed(() => apprentissageStore.prochainContenuAReprendre);
 
+const ALLOWED_CHAPTER_COLORS = new Set([
+  'primary',
+  'secondary',
+  'tertiary',
+  'success',
+  'warning',
+  'danger',
+  'light',
+  'medium',
+  'dark'
+]);
+
+const resolveChapterColor = (couleur?: string): string => {
+  const normalized = (couleur || '').trim().toLowerCase();
+  return ALLOWED_CHAPTER_COLORS.has(normalized) ? normalized : 'primary';
+};
+
 interface ChapitreSummary {
   nom: string;
+  couleur: string;
   completed: number;
   total: number;
 }
@@ -310,8 +329,15 @@ const chapitresDuNiveau = computed<ChapitreSummary[]>(() => {
     const nom = cours.chapitre_nom || 'Chapitre';
     let entry = map.get(nom);
     if (!entry) {
-      entry = { nom, completed: 0, total: 0 };
+      entry = {
+        nom,
+        couleur: cours.chapitre_couleur ? resolveChapterColor(cours.chapitre_couleur) : '',
+        completed: 0,
+        total: 0
+      };
       map.set(nom, entry);
+    } else if (!entry.couleur && cours.chapitre_couleur) {
+      entry.couleur = resolveChapterColor(cours.chapitre_couleur);
     }
     entry.total += 1;
     const playlist = cours.playlist || [];
@@ -322,7 +348,10 @@ const chapitresDuNiveau = computed<ChapitreSummary[]>(() => {
       entry.completed += 1;
     }
   }
-  return Array.from(map.values());
+  return Array.from(map.values()).map((entry) => ({
+    ...entry,
+    couleur: entry.couleur || 'primary'
+  }));
 });
 
 const coursDuChapitreSelectionne = computed<CoursItem[]>(() => {

@@ -1338,22 +1338,95 @@ cg-board.piece-icon-box {
   flex-shrink: 0;
 }
 
+$chapter-segment-colors: primary, secondary, tertiary, success, warning, danger, medium, dark, light;
+
 .chapter-segment {
   margin: 4px 0 12px 0;
+  padding: 4px;
   --background: var(--ion-color-step-100, #f4f5f8);
   border-radius: 10px;
 }
 
 .chapter-segment-btn {
+  --chapter-color: var(--ion-color-primary);
+  --chapter-color-rgb: var(--ion-color-primary-rgb, 0, 115, 170);
+  --chapter-color-contrast: var(--ion-color-primary-contrast, #ffffff);
+
   min-width: auto;
   --padding-start: 10px;
   --padding-end: 10px;
+  --background: rgba(var(--chapter-color-rgb, 0, 115, 170), 0.14);
+  --background-hover: rgba(var(--chapter-color-rgb, 0, 115, 170), 0.22);
+  --background-activated: rgba(var(--chapter-color-rgb, 0, 115, 170), 0.28);
+  --background-checked: var(--chapter-color);
+  --color: var(--ion-text-color, #1d2327);
+  --color-checked: var(--chapter-color-contrast);
+  --indicator-color: var(--chapter-color);
+  --indicator-box-shadow: 0 2px 6px rgba(var(--chapter-color-rgb, 0, 115, 170), 0.35);
+  --border-width: 0;
+  --border-style: none;
+  --border-color: transparent;
+  border: 1.5px solid rgba(var(--chapter-color-rgb, 0, 115, 170), 0.45);
+  border-radius: 8px;
+  margin: 0 3px;
   font-size: 0.85rem;
+  font-weight: 600;
+
+  &:first-child {
+    margin-left: 0;
+  }
+
+  &:last-child {
+    margin-right: 0;
+  }
+
+  &::before {
+    display: none;
+  }
+
+  &::part(indicator) {
+    padding: 0;
+  }
+
+  &::part(indicator-background) {
+    border-radius: 6px;
+  }
 
   .chapter-count {
     font-size: 0.75rem;
     opacity: 0.75;
     margin-left: 3px;
+  }
+
+  &.segment-button-checked {
+    --background: var(--chapter-color);
+    border-color: var(--chapter-color);
+
+    .chapter-count {
+      opacity: 0.9;
+    }
+  }
+
+  @each $color-name in $chapter-segment-colors {
+    &.chapter-color-#{$color-name} {
+      --chapter-color: var(--ion-color-#{$color-name});
+      --chapter-color-rgb: var(--ion-color-#{$color-name}-rgb);
+      --chapter-color-contrast: var(--ion-color-#{$color-name}-contrast);
+    }
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .chapter-segment-btn {
+    --background: rgba(var(--chapter-color-rgb, 0, 115, 170), 0.22);
+    --background-hover: rgba(var(--chapter-color-rgb, 0, 115, 170), 0.30);
+    --background-activated: rgba(var(--chapter-color-rgb, 0, 115, 170), 0.36);
+    border-color: rgba(var(--chapter-color-rgb, 0, 115, 170), 0.55);
+
+    &.segment-button-checked {
+      --background: var(--chapter-color);
+      border-color: var(--chapter-color);
+    }
   }
 }
 
