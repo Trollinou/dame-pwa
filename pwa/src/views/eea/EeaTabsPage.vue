@@ -19,7 +19,14 @@
           href="/profiles"
           @click.capture="handleProfileTabClick($event)"
         >
-          <ion-icon :icon="peopleOutline" />
+          <MemberAvatarBadge
+            v-if="sessionStore.activeProfile"
+            :avatar="sessionStore.activeProfile.avatar"
+            :member-id="sessionStore.activeProfile.memberId"
+            size="xs"
+            class="tab-avatar-badge"
+          />
+          <ion-icon v-else :icon="peopleOutline" />
           <ion-label>{{ profileTabLabel }}</ion-label>
         </ion-tab-button>
 
@@ -63,6 +70,7 @@ import {
 } from 'ionicons/icons';
 import { useEeaSessionStore } from '@/stores/eeaSession';
 import EeaPinModal from '@/components/eea/EeaPinModal.vue';
+import MemberAvatarBadge from '@/components/shared/Avatar/MemberAvatarBadge.vue';
 
 const route = useRoute();
 const ionRouter = useIonRouter();
