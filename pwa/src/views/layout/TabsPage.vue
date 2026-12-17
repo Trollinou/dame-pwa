@@ -22,7 +22,14 @@
         </ion-tab-button>
 
         <ion-tab-button tab="profil" href="/tabs/profil" :class="{ 'tab-authenticated': authStore.isAuthenticated }" @click.capture="handleTabClick($event, '/tabs/profil')">
-          <ion-icon :icon="authStore.isAuthenticated ? personCircle : logInOutline" />
+          <MemberAvatarBadge
+            v-if="activeMemberId > 0"
+            :avatar="memberAvatarStore.getAvatar(activeMemberId)"
+            :member-id="activeMemberId"
+            size="xs"
+            class="tab-avatar-badge"
+          />
+          <ion-icon v-else :icon="authStore.isAuthenticated ? personCircle : logInOutline" />
           <ion-label>{{ authStore.isAuthenticated ? (authStore.selectedIdentity?.firstname || 'Profil') : 'Connexion' }}</ion-label>
         </ion-tab-button>
       </ion-tab-bar>
@@ -35,6 +42,8 @@ import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useUnreadStore } from '@/stores/unread';
+import { useMemberAvatarStore } from '@/stores/memberAvatar';
+import MemberAvatarBadge from '@/components/shared/Avatar/MemberAvatarBadge.vue';
 import {
   IonPage,
   IonTabs,
@@ -59,6 +68,26 @@ const route = useRoute();
 const ionRouter = useIonRouter();
 const authStore = useAuthStore();
 const unreadStore = useUnreadStore();
+const memberAvatarStore = useMemberAvatarStore();
+
+const activeMemberId = computed(() =>
+  authStore.isAuthenticated &&
+  authStore.isRoiActive &&
+  authStore.selectedIdentity?.type === 'member' &&
+  (authStore.selectedIdentity.member_id ?? 0) > 0
+    ? authStore.selectedIdentity.member_id
+    : 0
+);
+
+watch(
+  () => [authStore.isAuthenticated, authStore.isRoiActive],
+  ([authenticated, roiActive]) => {
+    if (authenticated && roiActive) {
+      void memberAvatarStore.fetchAvatars();
+    }
+  },
+  { immediate: true }
+);
 
 const isContenuPage = computed(() => route.path.startsWith('/tabs/apprentissage/contenu/'));
 

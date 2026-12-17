@@ -114,6 +114,217 @@ class Plugin {
 		if ( 'dame-manifest.json' === $clean_uri || 'dame-manifest' === $clean_uri ) {
 			$this->serve_dynamic_manifest();
 		}
+
+		// 3. Routage PWA autonome EEA (actif uniquement si ROI est activé).
+		if ( defined( 'ROI_VERSION' ) ) {
+			$this->handle_eea_routing( $raw_request_uri, $clean_uri );
+		}
+	}
+
+	/**
+	 * Returns the configured EEA slug.
+	 *
+	 * @return string
+	 */
+	private function get_eea_slug(): string {
+		$slug = trim( (string) apply_filters( 'dame_pwa_eea_slug', 'eea' ), '/' );
+		return '' !== $slug ? strtolower( $slug ) : 'eea';
+	}
+
+	/**
+	 * Checks whether the current request targets the EEA scope.
+	 *
+	 * @return bool
+	 */
+	private function is_eea_request(): bool {
+		if ( ! defined( 'ROI_VERSION' ) ) {
+			return false;
+		}
+		$raw_uri  = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$home_dir = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+		$req_path = trim( (string) wp_parse_url( $raw_uri, PHP_URL_PATH ), '/' );
+		if ( '' !== $home_dir && str_starts_with( $req_path, $home_dir ) ) {
+			$req_path = trim( substr( $req_path, strlen( $home_dir ) ), '/' );
+		}
+		$eea_slug = $this->get_eea_slug();
+		return $eea_slug === strtolower( $req_path ) || str_starts_with( strtolower( $req_path ), $eea_slug . '/' );
+	}
+
+	/**
+	 * Handles routing for the standalone offline EEA PWA.
+	 *
+	 * @param string $raw_request_uri Raw request URI.
+	 * @param string $clean_uri       Normalized relative path without leading/trailing slashes.
+	 */
+	private function handle_eea_routing( string $raw_request_uri, string $clean_uri ): void {
+		$eea_slug = $this->get_eea_slug();
+		$raw_path = (string) wp_parse_url( $raw_request_uri, PHP_URL_PATH );
+
+		// Canonisation du slash final sur /eea -> /eea/.
+		if ( $eea_slug === $clean_uri && ! str_ends_with( $raw_path, '/' ) ) {
+			wp_safe_redirect( home_url( "/{$eea_slug}/" ), 301 );
+			exit;
+		}
+
+		if ( $eea_slug === $clean_uri ) {
+			$this->serve_eea_shell();
+		}
+
+		if ( "{$eea_slug}/sw.js" === $clean_uri ) {
+			$this->serve_eea_sw( $eea_slug );
+		}
+
+		if ( "{$eea_slug}/manifest.webmanifest" === $clean_uri ) {
+			$this->serve_eea_manifest( $eea_slug );
+		}
+
+		if ( "{$eea_slug}/version.json" === $clean_uri ) {
+			$this->serve_eea_version();
+		}
+	}
+
+	/**
+	 * Serves the EEA HTML shell with dynamic asset base substitution.
+	 */
+	private function serve_eea_shell(): void {
+		$html_path = \DAME_PWA_PLUGIN_DIR . 'pwa/dist-eea/index.html';
+		if ( ! file_exists( $html_path ) ) {
+			status_header( 404 );
+			exit;
+		}
+
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		if ( ob_get_length() ) {
+			ob_clean();
+		}
+
+		$assets_base = \DAME_PWA_PLUGIN_URL . 'pwa/dist-eea/';
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading local built HTML shell.
+		$content     = (string) file_get_contents( $html_path );
+		$runtime_var = '<script>window.__EEA_ASSETS_BASE__=' . wp_json_encode( $assets_base ) . ';</script>';
+		$content     = str_replace( '</head>', $runtime_var . "\n  </head>", $content );
+		$content     = str_replace( '/__EEA_ASSETS_BASE__/', $assets_base, $content );
+
+		header( 'Content-Type: text/html; charset=utf-8' );
+		header( 'Cache-Control: no-cache, must-revalidate' );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Prebuilt static HTML shell with escaped asset base URL.
+		echo $content;
+		exit;
+	}
+
+	/**
+	 * Serves the EEA Service Worker with Service-Worker-Allowed header.
+	 *
+	 * @param string $eea_slug Configured EEA slug.
+	 */
+	private function serve_eea_sw( string $eea_slug ): void {
+		$sw_path = \DAME_PWA_PLUGIN_DIR . 'pwa/dist-eea/sw.js';
+		if ( ! file_exists( $sw_path ) ) {
+			status_header( 404 );
+			exit;
+		}
+
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		if ( ob_get_length() ) {
+			ob_clean();
+		}
+
+		$assets_base = \DAME_PWA_PLUGIN_URL . 'pwa/dist-eea/';
+		$scope_path  = (string) wp_parse_url( home_url( "/{$eea_slug}/" ), PHP_URL_PATH );
+		$scope_path  = '' !== $scope_path ? $scope_path : "/{$eea_slug}/";
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading local built Service Worker script.
+		$content = (string) file_get_contents( $sw_path );
+		$content = str_replace( '/__EEA_ASSETS_BASE__/', $assets_base, $content );
+
+		header( 'Content-Type: application/javascript; charset=utf-8' );
+		header( 'Service-Worker-Allowed: ' . $scope_path );
+		header( 'Cache-Control: no-store, no-cache, must-revalidate' );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Prebuilt Service Worker JavaScript bundle.
+		echo $content;
+		exit;
+	}
+
+	/**
+	 * Serves the dynamic Web App Manifest for EEA.
+	 *
+	 * @param string $eea_slug Configured EEA slug.
+	 */
+	private function serve_eea_manifest( string $eea_slug ): void {
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		if ( ob_get_length() ) {
+			ob_clean();
+		}
+
+		$eea_url     = home_url( "/{$eea_slug}/" );
+		$icon_192    = \DAME_PWA_PLUGIN_URL . 'pwa/dist-eea/assets/icon/icon-eea-192.png';
+		$icon_512    = \DAME_PWA_PLUGIN_URL . 'pwa/dist-eea/assets/icon/icon-eea-512.png';
+		$fallback192 = \DAME_PWA_PLUGIN_URL . 'pwa/dist/assets/icon/icon-192.png';
+		$fallback512 = \DAME_PWA_PLUGIN_URL . 'pwa/dist/assets/icon/icon-512.png';
+
+		$icon_192_url = file_exists( \DAME_PWA_PLUGIN_DIR . 'pwa/dist-eea/assets/icon/icon-eea-192.png' ) ? $icon_192 : $fallback192;
+		$icon_512_url = file_exists( \DAME_PWA_PLUGIN_DIR . 'pwa/dist-eea/assets/icon/icon-eea-512.png' ) ? $icon_512 : $fallback512;
+
+		header( 'Content-Type: application/manifest+json; charset=utf-8' );
+		header( 'Cache-Control: public, max-age=3600' );
+		echo wp_json_encode(
+			array(
+				'id'               => $eea_url,
+				'name'             => "École d'Échecs Autonome",
+				'short_name'       => 'EEA',
+				'start_url'        => $eea_url,
+				'scope'            => $eea_url,
+				'display'          => 'standalone',
+				'background_color' => '#ffffff',
+				'theme_color'      => '#ffffff',
+				'icons'            => array(
+					array(
+						'src'     => $icon_192_url,
+						'sizes'   => '192x192',
+						'type'    => 'image/png',
+						'purpose' => 'any maskable',
+					),
+					array(
+						'src'     => $icon_512_url,
+						'sizes'   => '512x512',
+						'type'    => 'image/png',
+						'purpose' => 'any maskable',
+					),
+				),
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Serves the EEA version.json file with no-store cache headers.
+	 */
+	private function serve_eea_version(): void {
+		$version_path = \DAME_PWA_PLUGIN_DIR . 'pwa/dist-eea/version.json';
+		if ( ! file_exists( $version_path ) ) {
+			status_header( 404 );
+			exit;
+		}
+
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		if ( ob_get_length() ) {
+			ob_clean();
+		}
+
+		header( 'Content-Type: application/json; charset=utf-8' );
+		header( 'Cache-Control: no-store, no-cache, must-revalidate' );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading local version.json file.
+		$decoded = json_decode( (string) file_get_contents( $version_path ), true );
+		echo wp_json_encode( is_array( $decoded ) ? $decoded : array() );
+		exit;
 	}
 
 	/**
@@ -180,7 +391,10 @@ class Plugin {
 		$path    = (string) wp_parse_url( $raw_uri, PHP_URL_PATH );
 
 		if ( str_ends_with( $path, 'stockfish.wasm' ) ) {
-			$file_path = \DAME_PWA_PLUGIN_DIR . 'pwa/dist/stockfish/stockfish.wasm';
+			$is_eea    = str_contains( $path, 'dist-eea' );
+			$file_path = $is_eea
+				? \DAME_PWA_PLUGIN_DIR . 'pwa/dist-eea/stockfish/stockfish.wasm'
+				: \DAME_PWA_PLUGIN_DIR . 'pwa/dist/stockfish/stockfish.wasm';
 			if ( file_exists( $file_path ) ) {
 				if ( ob_get_length() ) {
 					ob_clean();
@@ -199,7 +413,7 @@ class Plugin {
 	 * Injects the PWA manifest link in the HTML head.
 	 */
 	public function inject_pwa_manifest_link(): void {
-		if ( ! is_admin() ) {
+		if ( ! is_admin() && ! $this->is_eea_request() ) {
 			$manifest_url = add_query_arg( 'dame-manifest', '1', home_url( '/' ) );
 			echo '<link rel="manifest" href="' . esc_url( $manifest_url ) . '">' . "\n";
 		}

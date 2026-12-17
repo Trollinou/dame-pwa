@@ -31,6 +31,7 @@ import { useBenevolatStore } from './benevolat';
 import { useTournamentStore } from './tournament';
 import { useNewsStore } from './news';
 import { useApprentissageStore } from './apprentissage';
+import { useMemberAvatarStore } from './memberAvatar';
 
 export type { AssociatedMember, Identity };
 
@@ -103,6 +104,7 @@ export const useAuthStore = defineStore(
 			useTournamentStore().clearData();
 			useNewsStore().clearData();
 			useApprentissageStore().clearData();
+			useMemberAvatarStore().clearData();
 		};
 
 		const jwtSdk = createJwtSdk(
@@ -221,6 +223,42 @@ export const useAuthStore = defineStore(
 			selectedIdentity,
 			router,
 			isAuthenticated
+		);
+
+		const isFreeAccessAdmin = computed(
+			() =>
+				isAuthenticated.value &&
+				isAdmin.value &&
+				selectedIdentity.value?.type === 'admin' &&
+				( selectedIdentity.value?.member_id ?? 0 ) === 0
+		);
+
+		const isSelectedIdentityActiveMember = computed(
+			() =>
+				isAuthenticated.value &&
+				selectedIdentity.value?.type === 'member' &&
+				( selectedIdentity.value?.member_id ?? 0 ) > 0 &&
+				( selectedIdentity.value?.is_active_season ??
+					selectedIdentity.value?.already_registered ??
+					false ) === true
+		);
+
+		const canAccessApprentissageExercises = computed(
+			() =>
+				canAccessApprentissage.value &&
+				( isSelectedIdentityActiveMember.value ||
+					isFreeAccessAdmin.value )
+		);
+
+		const activeMemberIdentities = computed( () =>
+			myIdentities.value.filter(
+				( identity ) =>
+					identity.type === 'member' &&
+					identity.member_id > 0 &&
+					( identity.is_active_season ??
+						identity.already_registered ??
+						false ) === true
+			)
 		);
 
 		const tryRefreshToken = async (
@@ -553,6 +591,10 @@ export const useAuthStore = defineStore(
 			getTokenExpiryInfo,
 			apprentissageAllowedRoles,
 			canAccessApprentissage,
+			isFreeAccessAdmin,
+			isSelectedIdentityActiveMember,
+			canAccessApprentissageExercises,
+			activeMemberIdentities,
 			myIdentities,
 			fetchMyIdentities,
 			isIdentitiesLoading,

@@ -37,6 +37,11 @@ import '@ionic/vue/css/palettes/dark.system.css';
 import './theme/variables.css';
 import './theme/shared-components.scss';
 import { usePwaUpdate } from '@/composables/core/usePwaUpdate';
+import {
+	LEARNING_DATA_PROVIDER,
+	setActiveLearningDataProvider,
+} from '@/services/learning/LearningDataProvider';
+import { OnlineRestProvider } from '@/services/learning/OnlineRestProvider';
 
 const pinia = createPinia();
 pinia.use( piniaPluginPersistedstate );
@@ -57,6 +62,10 @@ const app = createApp( App )
 	.use( pinia )
 	.use( router )
 	.use( VueQueryPlugin, { queryClient } );
+
+const onlineLearningProvider = new OnlineRestProvider();
+setActiveLearningDataProvider( onlineLearningProvider );
+app.provide( LEARNING_DATA_PROVIDER, onlineLearningProvider );
 
 app.directive( 'safe-html', vSafeHtml );
 

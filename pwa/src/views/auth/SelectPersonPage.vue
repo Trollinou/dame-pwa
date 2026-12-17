@@ -31,7 +31,15 @@
               @click="handleSelect(identity)"
               class="identity-card"
             >
-              <ion-icon slot="start" :icon="personOutline" color="primary"></ion-icon>
+              <MemberAvatarBadge
+                v-if="authStore.isRoiActive && identity.type === 'member' && (identity.member_id ?? 0) > 0"
+                slot="start"
+                :avatar="memberAvatarStore.getAvatar(identity.member_id)"
+                :member-id="identity.member_id"
+                size="sm"
+                class="identity-avatar-slot"
+              />
+              <ion-icon v-else slot="start" :icon="personOutline" color="primary"></ion-icon>
               <ion-label>
                 <h2>{{ identity.name }}</h2>
                 <p>{{ identity.type === 'representative' ? 'Responsable Légal' : 'Adhérent' }}</p>
@@ -77,15 +85,21 @@ import {
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore, type Identity } from '@/stores/auth';
+import { useMemberAvatarStore } from '@/stores/memberAvatar';
+import MemberAvatarBadge from '@/components/shared/Avatar/MemberAvatarBadge.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();
+const memberAvatarStore = useMemberAvatarStore();
 
 const identities = computed( () => authStore.myIdentities );
 const isLoading = computed( () => authStore.isIdentitiesLoading );
 
 const fetchIdentities = async () => {
   try {
+    if (authStore.isRoiActive) {
+      void memberAvatarStore.fetchAvatars();
+    }
     const list = await authStore.fetchMyIdentities();
     if (list.length === 1) {
       handleSelect(list[0]);

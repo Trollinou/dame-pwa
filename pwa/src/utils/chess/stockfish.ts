@@ -24,7 +24,10 @@ export function getStockfishUrls(): { workerUrl: string; wasmUrl: string } {
 			wasmUrl: '/stockfish/stockfish.wasm',
 		};
 	}
-	const base = import.meta.env.BASE_URL || './';
+	const runtimeBase = (
+		window as Window & { __EEA_ASSETS_BASE__?: string }
+	 ).__EEA_ASSETS_BASE__;
+	const base = runtimeBase || import.meta.env.BASE_URL || './';
 	return {
 		workerUrl: new URL(
 			`${ base }stockfish/stockfish.js`,

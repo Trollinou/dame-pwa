@@ -9,6 +9,7 @@ export default [
 			'build/**',
 			'dist/**',
 			'pwa/dist/**',
+			'pwa/dist-eea/**',
 			'pwa/public/**',
 			'assets/js/*.min.js',
 		],

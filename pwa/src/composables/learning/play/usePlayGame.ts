@@ -10,6 +10,7 @@ import type {
 } from '@/components/shared/Chessboard/types';
 import { useChessStore } from '@/stores/chess';
 import { useFeedback } from '@/composables/core/useFeedback';
+import { getActiveLearningDataProvider } from '@/services/learning/LearningDataProvider';
 import {
 	undoMove as apiUndoMove,
 	getGameOverReason,
@@ -18,6 +19,13 @@ import { normalizeCastlingMoves } from '@/utils/chess/stockfish';
 import { formatExportPgn, formatPgnDate } from '@/utils/chess/pgnExport';
 
 function getStoredPlayerName(): string {
+	const provider = getActiveLearningDataProvider();
+	if ( provider?.mode === 'offline' ) {
+		const profile = provider.getActiveProfile();
+		if ( profile?.displayName ) {
+			return profile.displayName;
+		}
+	}
 	try {
 		if ( typeof localStorage !== 'undefined' ) {
 			const storedIdentity = localStorage.getItem( 'dame_selected_identity' );

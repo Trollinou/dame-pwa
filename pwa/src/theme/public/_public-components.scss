@@ -1284,3 +1284,54 @@
   }
 }
 
+/* ==========================================================================
+   Avatar Adhérent PWA (Profil / SelectPerson / Tab-Bar)
+   ========================================================================== */
+
+.profile-avatar-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--ion-color-primary);
+    outline-offset: 3px;
+  }
+}
+
+.profile-avatar-edit-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast, #ffffff);
+  border: 2px solid var(--ion-background-color, #ffffff);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+
+  ion-icon {
+    font-size: 13px;
+  }
+}
+
+.member-avatar-slot,
+.identity-avatar-slot {
+  margin-inline-end: 12px;
+}
+
+.tab-avatar-badge {
+  margin-bottom: 2px;
+}
+
+

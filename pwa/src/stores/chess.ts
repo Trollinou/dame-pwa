@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { useAuthStore } from './auth';
 import { useQueryClient } from '@tanstack/vue-query';
 import { safeFetch } from '@/utils/safeFetch';
+import { getActiveLearningDataProvider } from '@/services/learning/LearningDataProvider';
 import type { SaveGameRequest, GameEntry } from '@/types/roi';
 
 export type { GameEntry };
@@ -64,6 +65,31 @@ export const useChessStore = defineStore(
 			if ( isCoachMode || isCoachModeGame.value ) {
 				return;
 			}
+
+			const finalPgn = ( pgnOverride || currentPgn.value || '' ).trim();
+			if ( ! finalPgn ) {
+				return;
+			}
+
+			const learningProvider = getActiveLearningDataProvider();
+			if ( learningProvider?.mode === 'offline' ) {
+				const profileId = learningProvider.getActiveProfileId();
+				if ( ! profileId ) {
+					return;
+				}
+				const memberId = parseInt( profileId, 10 ) || 0;
+				await learningProvider.saveGame( profileId, {
+					member_id: memberId,
+					difficulty_level: engineElo.value,
+					hints_count: helpCount.value,
+					takebacks_count: oupsCount.value,
+					pgn: finalPgn,
+					duration: Math.max( 0, Math.round( durationSeconds ) ),
+					game_date: new Date().toISOString(),
+				} );
+				return;
+			}
+
 			const authStore = useAuthStore();
 			const identity = authStore.selectedIdentity;
 
@@ -73,11 +99,6 @@ export const useChessStore = defineStore(
 				! identity ||
 				identity.type === 'representative'
 			) {
-				return;
-			}
-
-			const finalPgn = ( pgnOverride || currentPgn.value || '' ).trim();
-			if ( ! finalPgn ) {
 				return;
 			}
 

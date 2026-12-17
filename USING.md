@@ -90,11 +90,11 @@ L'onglet **Apprentissage** (`/tabs/apprentissage`) présente trois pôles :
    - **Barre d'onglets toujours accessible** : La barre de navigation inférieure (*Accueil*, *Le Club*, *Apprentissage*, *Profil*) reste visible sur la liste des cours et dans le sommaire d'un cours (`/tabs/apprentissage/cours/:id`) ; seul l'exercice actif (`/contenu/:id`) passe en plein écran pour maximiser la hauteur de l'échiquier.
    - **Carte « Reprendre »** : Affichée en haut de page aux couleurs du chapitre en cours, elle résume le chemin (`N1 · Chapitre · Cours`) et permet d'ouvrir en 1 clic le prochain exercice non validé.
    - **Section « Cours assignés » (Prescrits par vos entraîneurs)** : Lorsqu'un ou plusieurs cours sont prescrits spécifiquement à l'adhérent (ou à son groupe d'entraînement) par les entraîneurs, ils sont présentés en tête de liste sous la section dédiée `📌 Cours assignés` avec badge `📌 Assigné`. Ces cours bénéficient d'un déverrouillage immédiat sans prérequis séquentiel. Un badge contextuel `📌 X assigné(s)` est également visible sur la carte du Hub d'Apprentissage.
-   - **Section « Méthode EEF »** : Organisée par niveau (sélecteur automatique dès que plusieurs niveaux existent en base) et par onglets chapitres (premier mot du chapitre avec compteur de progression), pré-sélectionnés automatiquement sur le niveau et le chapitre en cours de l'apprenant.
+   - **Section « Méthode EEF »** : Organisée par niveau (sélecteur automatique dès que plusieurs niveaux existent en base) et par onglets chapitres (premier mot du chapitre avec compteur de progression, chacun portant la couleur assignée au chapitre : fond teinté au repos et couleur pleine lorsqu'il est actif), pré-sélectionnés automatiquement sur le niveau et le chapitre en cours de l'apprenant.
    - **Sommaire d'un cours** (`/tabs/apprentissage/cours/:id`) : Bandeau pleine largeur coloré selon le chapitre affichant le titre complet du cours, l'avancement (`X/Y`) et un bouton d'accès rapide *Continuer / Commencer*.
    - **Actualisation Manuelle (Pull-to-refresh) 🔄** : Glisser vers le bas sur la liste des cours ou sur le détail d'un cours permet de forcer l'actualisation immédiate des parcours et de la progression.
    - **Synchronisation Différentielle & Économie Réseau** : Toute modification d'un exercice dans l'administration WordPress est automatiquement détectée grâce à son horodatage `modified`. L'application ne retélécharge que les exercices modifiés ou manquants, garantissant un affichage à jour sans nécessiter de vider le cache et sans surconsommer de données mobiles.
-   - **Persistance & Synchronisation Instantanée de la Progression** : La validation d'un exercice ou d'une leçon met à jour immédiatement le cache local en 0ms (déblocage instantané du contenu suivant) et sauvegarde la réussite sur le serveur WordPress. L'utilisation des boutons d'en-tête (flèche retour, liste ou maison) ou du bouton retour du navigateur garantit l'enregistrement complet de la progression.
+   - **Persistance & Synchronisation Instantanée de la Progression** : La validation d'un exercice ou d'une leçon met à jour immédiatement le cache local en 0ms (déblocage instantané du contenu suivant) et sauvegarde la réussite sur le serveur WordPress pour tout profil adhérent actif (aligné avec le mode EEA). Les comptes responsables légaux purs (`rep_*`) ou anciens adhérents inactifs sont invités à basculer vers un profil adhérent actif ; les administrateurs/encadrants sans fiche adhérent active bénéficient d'un mode accès libre sans sauvegarde. L'utilisation des boutons d'en-tête (flèche retour, liste ou maison) ou du bouton retour du navigateur garantit l'enregistrement complet de la progression.
    - **Fin de Cours Pédagogique** : À la fin du dernier exercice d'un cours, l'action *Cours suivant* (ou *Terminer le cours*) permet d'enchaîner directement vers le cours suivant ou de revenir à la sélection des chapitres.
    - **Boutons de navigation d'en-tête dans un exercice (`/contenu/:id`)** :
      - **Retour** (`ion-back-button`) : retour direct au sommaire du cours actif (`/tabs/apprentissage/cours/:id`), même après avoir enchaîné plusieurs exercices.
@@ -322,6 +322,9 @@ Dans l'onglet **Profil** (lorsque l'utilisateur est connecté), un panneau dépl
    - Bouton **"Enregistrer mon style d'échiquier"** confirmant l'enregistrement avec notification toast.
    - Bouton **"Rétablir les valeurs par défaut"** pour revenir rapidement à la combinaison par défaut (CBurnett & Brown).
    - Les choix sont immédiatement appliqués sur tous les échiquiers (Partie, Analyse, Diagrammes, Puzzles et Exercices interactifs).
+6. **Avatar Pièce d'Échecs Personnalisable (Adhérents)** :
+   - Sur un profil adhérent actif (`member_id > 0`), un clic sur le médaillon en haut de **Mon Profil** (repéré par un badge crayon) ouvre le sélecteur d'avatar : choix de la pièce (6 pièces × blanc/noir), de la couleur de pastille (10 couleurs) et du style de pièces parmi les 10 jeux `eg-chessboard`.
+   - Chaque adhérent lié à un compte famille conserve son propre avatar, affiché sur l'écran *« Qui êtes-vous ? »*, dans *« Membres associés »*, dans la barre d'onglets et synchronisé automatiquement avec la PWA hors-ligne `EEA`.
 
 ## Espace Administration & Gestion Club (Adhérents, Contacts, Événements, HelloAsso, Bénévolat, Messages)
 
@@ -451,7 +454,14 @@ Le projet dispose d'une suite de contrôles automatisée exécutée localement e
 - **Type-Check** : Vérification des types TypeScript et templates Vue (`npm run type-check`).
 - **ESLint** : Validation du style de code JavaScript/TypeScript (`npm run lint`).
 - **Vitest** : Suite de tests unitaires PWA (`npm run test:unit`).
-- **Build Production** : Compilation Vite et génération du Service Worker PWA (`npm run build`).
+- **Builds Production** : Compilation Vite de la PWA principale (`npm run build`) et de la PWA autonome hors-ligne EEA (`npm run build:eea`).
+
+## PWA Autonome Hors-Ligne (`EEA`)
+
+Accessible sur `https://mon_site/eea/` (lorsque le plugin `ROI` est actif), l'application dispose de sa propre icône dédiée (onglet du navigateur et raccourci sur l'écran d'accueil iOS/Android) :
+1. **Activation** : Par identifiants WordPress (Mode Individuel ou Club) ou par **code d'appairage Club** généré dans WordPress (`ROI > Appareils Hors-Ligne`). En Mode Club, un code PIN entraîneur (4–6 chiffres) protège la synchronisation et les réglages du poste.
+2. **Utilisation hors-ligne** : Sélection du profil élève sur une grille responsive (2 à 4 colonnes) triée par prénom avec recherche sans distinction d'accents et affichage adapté aux enfants (prénom, initiales du nom ou nom complet en cas d'homonymie), navigation via la barre d'onglets persistante (*Apprentissage*, *Profil* affichant l'avatar de l'élève actif tout en conservant la session active, *Synchro* protégé par PIN en Mode Club), personnalisation de l'avatar pièce d'échecs depuis le Hub Apprentissage, accès complet aux cours, leçons (images mises en cache localement), exercices interactifs et jeu contre Stockfish (`PlayPage`). Les vidéos indisponibles hors-ligne peuvent être contournées localement sans bloquer le parcours.
+3. **Synchronisation manuelle** : Depuis l'onglet `Synchro` (protégé par PIN en Mode Club), vérification du manifeste serveur, aperçu des envois (progressions, parties, avatars) / téléchargements et mise à jour éventuelle de l'application avant confirmation explicite.
 
 ### 3. Pipeline GitHub Actions
 Déclenché à chaque `push` ou `pull_request` sur les branches `main` et `develop`, le workflow parallélise les jobs PHP 8.4 et Node 24 avec mise en cache optimisée (Composer, cache npm global et artefacts partagés) pour une exécution ultra-rapide sous les 60 secondes.

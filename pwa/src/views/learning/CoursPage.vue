@@ -30,7 +30,7 @@
                 v-if="prochainElementCours"
                 size="small"
                 color="light"
-                :router-link="`/tabs/apprentissage/contenu/${prochainElementCours.id}`"
+                :router-link="learningNav.contenuPath(prochainElementCours.id)"
                 class="cours-continue-btn"
               >
                 <ion-icon slot="start" :icon="playOutline"></ion-icon>
@@ -65,7 +65,7 @@
               :key="item.id"
               :button="isUnlocked(i)"
               :disabled="!isUnlocked(i)"
-              :router-link="isUnlocked(i) ? `/tabs/apprentissage/contenu/${item.id}` : undefined"
+              :router-link="isUnlocked(i) ? learningNav.contenuPath(item.id) : undefined"
               class="playlist-item"
             >
               <ion-icon
@@ -128,6 +128,7 @@ import {
 import { computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useApprentissageStore } from '@/stores/apprentissage';
+import { useLearningNavigation } from '@/composables/learning/useLearningNavigation';
 import type { CoursItem, PlaylistItem } from '@/types/roi';
 import { decodeHtmlEntities, getContenuTypeLabel } from '@/utils/stringUtils';
 import {
@@ -144,9 +145,10 @@ import {
 const route = useRoute();
 const ionRouter = useIonRouter();
 const apprentissageStore = useApprentissageStore();
+const learningNav = useLearningNavigation();
 
 const retourListeCours = () => {
-  ionRouter.navigate('/tabs/apprentissage/cours', 'back', 'replace');
+  ionRouter.navigate(learningNav.coursListPath.value, 'back', 'replace');
 };
 
 const coursId = computed(() => {
