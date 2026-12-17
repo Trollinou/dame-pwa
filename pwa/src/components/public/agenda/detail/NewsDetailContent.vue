@@ -14,6 +14,8 @@
         :content="currentPost.content.rendered"
         class="content"
       />
+
+      <PiwigoGallery v-if="piwigoAlbumId > 0" :album-id="piwigoAlbumId" />
     </div>
 
     <div v-else class="ion-text-center ion-padding offline-container">
@@ -38,6 +40,7 @@ import { cloudOfflineOutline } from 'ionicons/icons';
 import { useNewsStore, type Post } from '@/stores/news';
 import { safeFetch } from '@/utils/safeFetch';
 import WpContentRenderer from '@/components/shared/WpContent/WpContentRenderer.vue';
+import PiwigoGallery from '@/components/shared/PiwigoGallery.vue';
 
 const props = defineProps<{
   post?: Post | null;
@@ -57,6 +60,10 @@ const currentPost = computed(() => {
 
 const featuredImage = computed(() => {
   return currentPost.value?._embedded?.['wp:featuredmedia']?.[0]?.source_url;
+});
+
+const piwigoAlbumId = computed(() => {
+  return Number(currentPost.value?.piwigo_album_id || 0);
 });
 
 const formatDate = (dateString: string): string => {

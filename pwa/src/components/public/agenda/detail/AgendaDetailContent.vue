@@ -121,6 +121,8 @@
           />
         </ion-card-content>
       </ion-card>
+
+      <PiwigoGallery v-if="piwigoAlbumId > 0" :album-id="piwigoAlbumId" />
     </div>
 
     <!-- Introuvable -->
@@ -157,6 +159,7 @@ import {
 } from 'ionicons/icons';
 import { useAgendaStore, type AgendaEvent } from '@/stores/agenda';
 import WpContentRenderer from '@/components/shared/WpContent/WpContentRenderer.vue';
+import PiwigoGallery from '@/components/shared/PiwigoGallery.vue';
 
 const props = defineProps<{
   event?: AgendaEvent | null;
@@ -225,6 +228,10 @@ const descriptionHtml = computed(() => {
     currentEvent.value?.meta?._dame_agenda_description ||
     ''
   );
+});
+
+const piwigoAlbumId = computed(() => {
+  return Number(currentEvent.value?.meta?._dame_piwigo_album_id || 0);
 });
 
 const formatPart = (dateString: string): string => {

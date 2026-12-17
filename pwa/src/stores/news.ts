@@ -16,6 +16,7 @@ export interface Post {
 	excerpt: {
 		rendered: string;
 	};
+	piwigo_album_id?: number;
 	_embedded?: {
 		'wp:featuredmedia'?: Array< {
 			source_url: string;
