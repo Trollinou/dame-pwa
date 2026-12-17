@@ -32,7 +32,7 @@
                 button
                 :detail="false"
                 @click="handleTournamentClick(item)"
-                :class="['dame-list-item', { 'is-active': isTabletLandscape && item.object_id === selectedTournamentId }]"
+                :class="['dame-list-item', { 'is-active': isTabletLandscape && item.id === selectedItem?.id }]"
               >
                 <ion-icon slot="start" :icon="trophyOutline" color="primary" class="ion-margin-end"></ion-icon>
                 <ion-label>
@@ -51,9 +51,13 @@
 
           <!-- 2/3 DROITE : Panneau de détails en mode paysage / desktop -->
           <template #detail>
+            <AgendaDetailContent
+              v-if="selectedItem?.object_type === 'dame_agenda'"
+              :event-id="selectedItem.object_id"
+            />
             <TournamentDetailContent
-              v-if="selectedTournamentId"
-              :page-id="selectedTournamentId"
+              v-else-if="selectedItem"
+              :page-id="selectedItem.object_id"
             />
           </template>
         </SplitMasterDetail>
@@ -69,13 +73,12 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   IonSpinner,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
+  IonList,
+  IonItem,
+  IonLabel,
   IonIcon,
   IonButton,
   IonBadge
@@ -87,7 +90,9 @@ import { removeAccents } from '@/utils/stringUtils';
 import { useIsTabletLandscape } from '@/composables/core/useIsTabletLandscape';
 import SplitMasterDetail from '@/components/shared/SplitMasterDetail.vue';
 import TournamentDetailContent from '@/components/public/agenda/detail/TournamentDetailContent.vue';
+import AgendaDetailContent from '@/components/public/agenda/detail/AgendaDetailContent.vue';
 
+const router = useRouter();
 const tournamentStore = useTournamentStore();
 const unreadStore = useUnreadStore();
 const { isTabletLandscape } = useIsTabletLandscape();
@@ -102,7 +107,8 @@ const emit = defineEmits<{
   (e: 'retry'): void;
 }>();
 
-const selectedTournamentId = ref<number | null>(null);
+const selectedItem = ref<MenuItem | null>(null);
+const selectedTournamentId = computed(() => selectedItem.value?.object_id ?? null);
 
 const filteredTournaments = computed(() => {
   const topLevel = tournamentStore.menuItems.filter((item) => String(item.parent) === '0');
@@ -115,23 +121,27 @@ const filteredTournaments = computed(() => {
 
 const autoSelectFirst = () => {
   if (filteredTournaments.value.length > 0) {
-    const exists = filteredTournaments.value.some((t) => t.object_id === selectedTournamentId.value);
-    if (!exists) {
+    const existing = filteredTournaments.value.find((t) => t.id === selectedItem.value?.id);
+    if (!existing) {
       const first = filteredTournaments.value[0];
-      selectedTournamentId.value = first.object_id;
+      selectedItem.value = first;
       if (isTabletLandscape.value) {
         unreadStore.markTournamentAsSeen(first.object_id, first.modified);
       }
     }
   } else {
-    selectedTournamentId.value = null;
+    selectedItem.value = null;
   }
 };
 
 const handleTournamentClick = (item: MenuItem) => {
-  selectedTournamentId.value = item.object_id;
+  selectedItem.value = item;
   unreadStore.markTournamentAsSeen(item.object_id, item.modified);
   if (!isTabletLandscape.value) {
+    if (item.object_type === 'dame_agenda') {
+      router.push(`/agenda/${item.object_id}`);
+      return;
+    }
     emit('go-to-tournament-detail', item.object_id);
   }
 };

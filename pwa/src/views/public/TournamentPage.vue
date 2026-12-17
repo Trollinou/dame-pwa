@@ -37,7 +37,7 @@
             :key="item.id" 
             class="tournament-card ion-no-margin ion-margin-bottom" 
             button 
-            @click="goToPage(item.object_id)"
+            @click="goToItem(item)"
           >
             <ion-card-header>
               <div class="card-icon-container">
@@ -85,10 +85,12 @@ import {
 import { trophyOutline, chevronForwardOutline, cloudOfflineOutline } from 'ionicons/icons';
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { useTournamentStore } from '@/stores/tournament';
+import { useTournamentStore, type MenuItem } from '@/stores/tournament';
+import { useIsTabletLandscape } from '@/composables/core/useIsTabletLandscape';
 
 const router = useRouter();
 const tournamentStore = useTournamentStore();
+const { isTabletLandscape } = useIsTabletLandscape();
 const error = ref<string | null>(null);
 
 /**
@@ -112,8 +114,19 @@ const fetchMenu = async () => {
   }
 };
 
-const goToPage = (id: number) => {
-  router.push(`/tabs/page/${id}`);
+const goToItem = (item: MenuItem) => {
+  if (item.object_type === 'dame_agenda') {
+    if (isTabletLandscape.value) {
+      router.push({
+        path: '/tabs/agenda',
+        query: { tab: 'agenda', id: String(item.object_id) }
+      });
+      return;
+    }
+    router.push(`/agenda/${item.object_id}`);
+    return;
+  }
+  router.push(`/tabs/page/${item.object_id}`);
 };
 
 onIonViewWillEnter(() => {

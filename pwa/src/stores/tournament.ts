@@ -6,9 +6,12 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query';
 export interface MenuItem {
 	id: number;
 	title: string;
-	object_id: number; // ID de la page WordPress
+	object_id: number; // ID de la page WordPress ou de l'événement agenda
 	parent: string | number;
 	modified: string; // Date de modification du menu/lien
+	object_type?: 'page' | 'dame_agenda';
+	url?: string;
+	is_dynamic?: boolean;
 }
 
 export interface CachedPage {
@@ -31,7 +34,7 @@ export const useTournamentStore = defineStore( 'tournament', () => {
 		queryFn: async () => {
 			const apiUrl = import.meta.env.VITE_API_BASE_URL;
 			const response = await safeFetch(
-				`${ apiUrl }/dame/v1/pwa-menu`,
+				`${ apiUrl }/dame/v1/pwa-menu?include_agenda_items=1`,
 				{},
 				4000
 			);
@@ -44,9 +47,10 @@ export const useTournamentStore = defineStore( 'tournament', () => {
 
 			// PRÉ-CHARGEMENT PROACTIF DIFFÉRENTIEL : On ne charge le contenu d'une page de tournoi
 			// que si elle n'est pas déjà en cache ou si sa date 'modified' a changé.
+			// Les items dynamiques de type 'dame_agenda' sont exclus pour éviter un 404 sur /wp/v2/pages/:id.
 			if ( navigator.onLine ) {
 				newData.forEach( ( item ) => {
-					if ( item.object_id ) {
+					if ( item.object_id && item.object_type !== 'dame_agenda' ) {
 						const cached = queryClient.getQueryData< CachedPage >( [
 							'tournament',
 							'page',

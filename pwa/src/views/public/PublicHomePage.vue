@@ -63,6 +63,9 @@
           </ion-card-content>
         </ion-card>
 
+        <!-- Bannières Événements à la Une -->
+        <FeaturedEventsBanner />
+
         <!-- Section Dernières Nouvelles -->
         <ion-list lines="full" class="home-section">
           <ion-list-header>
@@ -179,13 +182,16 @@ import {
   newspaperOutline
 } from 'ionicons/icons';
 import { ref, computed, watch } from 'vue';
+import { useQueryClient } from '@tanstack/vue-query';
 import { useAuthStore, type Identity, type AssociatedMember } from '@/stores/auth';
 import { useRouter } from 'vue-router';
 import { useAgendaStore, type AgendaEvent } from '@/stores/agenda';
 import { useBenevolatStore, type Benevolat } from '@/stores/benevolat';
 import { useNewsStore, type Post } from '@/stores/news';
 import { useIsTabletLandscape } from '@/composables/core/useIsTabletLandscape';
+import FeaturedEventsBanner from '@/components/public/FeaturedEventsBanner.vue';
 
+const queryClient = useQueryClient();
 const authStore = useAuthStore();
 const router = useRouter();
 const agendaStore = useAgendaStore();
@@ -247,7 +253,8 @@ const loadAllData = async () => {
   const tasks = [
     fetchLatestNews(),
     agendaStore.fetchAgenda(),
-    authStore.fetchPwaConfig()
+    authStore.fetchPwaConfig(),
+    queryClient.invalidateQueries({ queryKey: ['featured-events'] })
   ];
 
   if (authStore.isAuthenticated) {
