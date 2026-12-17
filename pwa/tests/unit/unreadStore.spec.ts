@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createApp } from 'vue';
 import { setActivePinia, createPinia } from 'pinia';
 import { VueQueryPlugin } from '@tanstack/vue-query';
@@ -11,6 +11,8 @@ describe( 'useUnreadStore - Unread badges & notifications', () => {
 	let app: ReturnType< typeof createApp >;
 
 	beforeEach( () => {
+		vi.useFakeTimers();
+		vi.setSystemTime( new Date( '2026-10-05T12:00:00.000Z' ) );
 		localStorage.clear();
 		const pinia = createPinia();
 		app = createApp( {} );
@@ -19,6 +21,10 @@ describe( 'useUnreadStore - Unread badges & notifications', () => {
 		setActivePinia( pinia );
 		queryClient.clear();
 		vi.clearAllMocks();
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
 	} );
 
 	it( 'cold start initializes count to 0 and ignores older items', async () => {
