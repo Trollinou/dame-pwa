@@ -21,6 +21,12 @@
           </ion-toolbar>
         </ion-header>
 
+        <EventPreparationCard
+          v-if="event?.preparation_summary"
+          :summary="event.preparation_summary"
+          :default-expanded="true"
+        />
+
         <AgendaDetailContent :event="event" :event-id="eventId" />
       </div>
     </ion-content>
@@ -42,6 +48,7 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAgendaStore } from '@/stores/agenda';
 import AgendaDetailContent from '@/components/public/agenda/detail/AgendaDetailContent.vue';
+import EventPreparationCard from '@/components/admin/EventPreparationCard.vue';
 
 const route = useRoute();
 const agendaStore = useAgendaStore();

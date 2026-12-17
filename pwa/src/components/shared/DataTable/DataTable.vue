@@ -285,7 +285,13 @@ watch(
         initializedFilterIds.value.add(filter.id);
         const col = table.getColumn(filter.id);
         if (col && col.getFilterValue() === undefined) {
-          col.setFilterValue(filter.defaultValue);
+          if (filter.type === 'toggle') {
+            if (filter.defaultValue === true) {
+              col.setFilterValue(true);
+            }
+          } else {
+            col.setFilterValue(filter.defaultValue);
+          }
         }
       }
     }

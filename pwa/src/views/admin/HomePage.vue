@@ -54,6 +54,23 @@
             </ion-button>
           </div>
         </div>
+
+        <!-- Préparation des événements majeurs -->
+        <div v-if="preparationItems.length > 0" class="dashboard-section ion-margin-top">
+          <ion-list-header>
+            <ion-label>Préparation des événements</ion-label>
+            <ion-badge v-if="totalOverdueTasks > 0" color="danger">
+              {{ totalOverdueTasks }} en retard
+            </ion-badge>
+          </ion-list-header>
+
+          <EventPreparationCard
+            v-for="item in preparationItems"
+            :key="item.id"
+            :summary="item"
+            clickable
+          />
+        </div>
       </div>
     </ion-content>
   </ion-page>
@@ -89,6 +106,7 @@ import { useContactStore } from '@/stores/contacts';
 import { useMessageStore } from '@/stores/messages';
 import { useBenevolatStore } from '@/stores/benevolat';
 import { useAuthStore } from '@/stores/auth';
+import EventPreparationCard from '@/components/admin/EventPreparationCard.vue';
 
 // Initialisation des stores
 const dashboardStore = useDashboardStore();
@@ -99,7 +117,7 @@ const messageStore = useMessageStore();
 const benevolatStore = useBenevolatStore();
 const authStore = useAuthStore();
 
-const { birthdays, isLoading } = storeToRefs(dashboardStore);
+const { birthdays, isLoading, preparationItems, totalOverdueTasks } = storeToRefs(dashboardStore);
 
 /**
  * Formatage simple de la date (YYYY-MM-DD -> DD/MM/YYYY)
@@ -121,6 +139,7 @@ const logout = () => {
  */
 const preloadAllData = () => {
   dashboardStore.fetchBirthdays();
+  dashboardStore.fetchEventPreparation();
   memberStore.fetchMembers();
   memberStore.fetchSeasons();
   agendaStore.fetchAgenda();

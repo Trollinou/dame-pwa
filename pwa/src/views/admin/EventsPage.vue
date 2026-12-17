@@ -18,7 +18,7 @@
           search-placeholder="Rechercher un événement..."
           :filters="filterConfigs"
           :export-config="exportConfig"
-          :column-visibility="{ season: false }"
+          :column-visibility="{ season: false, period: false, category: false, tracked: false }"
           empty-text="Aucun événement trouvé."
           :on-row-click="goToDetail"
         >
@@ -34,15 +34,26 @@
                 {{ formatEventLocation(row) }}
               </p>
             </ion-label>
-            <template v-if="row.categories_data && row.categories_data.length > 0">
+            <div slot="end" class="events-mobile-badges">
               <ion-badge
-                slot="end"
+                v-if="row.preparation_summary"
+                :color="row.preparation_summary.overdue_count > 0 ? 'danger' : 'success'"
+                class="events-prep-badge"
+              >
+                {{
+                  row.preparation_summary.overdue_count > 0
+                    ? `⚠ ${row.preparation_summary.overdue_count}`
+                    : `${row.preparation_summary.completed_count}/${row.preparation_summary.total_applicable_count}`
+                }}
+              </ion-badge>
+              <ion-badge
+                v-if="row.categories_data && row.categories_data.length > 0"
                 class="admin-event-category-badge"
                 :style="row.categories_data[0].color ? { '--event-cat-color': row.categories_data[0].color } : undefined"
               >
                 {{ row.categories_data[0].name }}
               </ion-badge>
-            </template>
+            </div>
           </template>
         </DataTable>
       </div>
@@ -88,6 +99,7 @@ const { adminEvents, availableSeasons, isAdminEventsLoading } = storeToRefs(agen
 
 const currentSeason = getCurrentSeason();
 const selectedSeason = ref<string>(currentSeason);
+const todayLocal = computed(() => agendaStore.getTodayLocal());
 
 const goToDetail = (row: AgendaEvent) => {
   router.push('/admin/agenda/' + row.id);
@@ -156,6 +168,25 @@ const columns: CustomColumnDef<AgendaEvent>[] = [
     enableSorting: true
   },
   {
+    id: 'preparation',
+    header: 'Préparation',
+    accessorFn: (row) => {
+      const prep = row.preparation_summary;
+      if (!prep) return '';
+      return prep.overdue_count > 0
+        ? `⚠ ${prep.overdue_count}`
+        : `${prep.completed_count}/${prep.total_applicable_count}`;
+    },
+    cell: ({ row }) => {
+      const prep = row.original.preparation_summary;
+      if (!prep) return '—';
+      return prep.overdue_count > 0
+        ? `⚠ ${prep.overdue_count} (${prep.completed_count}/${prep.total_applicable_count})`
+        : `✓ ${prep.completed_count}/${prep.total_applicable_count}`;
+    },
+    enableSorting: false
+  },
+  {
     id: 'season',
     header: 'Saison',
     accessorFn: (row) => getSeasonFromDate(row.meta?._dame_start_date) || '',
@@ -165,11 +196,71 @@ const columns: CustomColumnDef<AgendaEvent>[] = [
       return rowSeason === String(filterValue);
     },
     enableHiding: true
+  },
+  {
+    id: 'period',
+    header: 'Période',
+    accessorFn: (row) => row.meta?._dame_end_date || row.meta?._dame_start_date || '',
+    filterFn: (row, columnId, filterValue) => {
+      if (!filterValue || filterValue === 'all') return true;
+      const refDate = (row.getValue(columnId) as string) || '';
+      if (!refDate) return filterValue === 'upcoming';
+      if (filterValue === 'upcoming') return refDate >= todayLocal.value;
+      if (filterValue === 'past') return refDate < todayLocal.value;
+      return true;
+    },
+    enableHiding: true
+  },
+  {
+    id: 'category',
+    header: 'Catégorie',
+    accessorFn: (row) => (row.categories_data || []).map((c) => c.id),
+    filterFn: (row, columnId, filterValue) => {
+      if (!filterValue || filterValue === 'all') return true;
+      const catIds = row.getValue(columnId) as number[];
+      return Array.isArray(catIds) && catIds.includes(Number(filterValue));
+    },
+    enableHiding: true
+  },
+  {
+    id: 'tracked',
+    header: 'Suivis par gabarit',
+    accessorFn: (row) => Boolean(row.preparation_summary),
+    filterFn: (row, columnId, filterValue) => {
+      if (!filterValue) return true;
+      return Boolean(row.getValue(columnId));
+    },
+    enableHiding: true
   }
 ];
 
-// Configuration des filtres (filtre par saison par ordre décroissant, défaut sur saison courante)
+const availableCategories = computed(() => {
+  const map = new Map<number, string>();
+  for (const ev of adminEvents.value) {
+    for (const cat of ev.categories_data || []) {
+      if (cat.id && !map.has(cat.id)) {
+        map.set(cat.id, cat.name);
+      }
+    }
+  }
+  return Array.from(map.entries())
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+});
+
+// Configuration des filtres (Période, Saison, Catégorie, Suivis par gabarit)
 const filterConfigs = computed<DataTableFilterConfig[]>(() => [
+  {
+    id: 'period',
+    label: 'Période',
+    defaultValue: 'upcoming',
+    quickFilter: true,
+    options: [
+      { label: 'À venir', value: 'upcoming' },
+      { label: 'Tous', value: 'all' },
+      { label: 'Passés', value: 'past' }
+    ]
+  },
   {
     id: 'season',
     label: 'Saison',
@@ -178,6 +269,21 @@ const filterConfigs = computed<DataTableFilterConfig[]>(() => [
       { label: 'Toutes les saisons', value: 'all' },
       ...availableSeasons.value.map((s) => ({ label: s, value: s }))
     ]
+  },
+  {
+    id: 'category',
+    label: 'Catégorie',
+    defaultValue: 'all',
+    options: [
+      { label: 'Toutes les catégories', value: 'all' },
+      ...availableCategories.value.map((c) => ({ label: c.name, value: c.id }))
+    ]
+  },
+  {
+    id: 'tracked',
+    label: 'Suivis par gabarit',
+    type: 'toggle',
+    defaultValue: false
   }
 ]);
 
@@ -228,3 +334,16 @@ onIonViewWillEnter(async () => {
   await agendaStore.fetchAdminEvents();
 });
 </script>
+
+<style scoped>
+.events-mobile-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.events-prep-badge {
+  font-size: 0.72rem;
+}
+</style>

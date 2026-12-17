@@ -119,4 +119,64 @@ describe( 'DataTable filter behavior', () => {
 		// ion-select value prop must remain 'all'
 		expect( select.props( 'value' ) ).toBe( 'all' );
 	} );
+
+	test( 'supports boolean toggle filter and quickFilter chips', async () => {
+		interface TrackedRow extends TestMember {
+			tracked: boolean;
+		}
+		const trackedColumns: CustomColumnDef< TrackedRow >[] = [
+			{
+				id: 'name',
+				header: 'Nom',
+				accessorFn: ( row ) => row.name,
+			},
+			{
+				id: 'tracked',
+				header: 'Suivi',
+				accessorFn: ( row ) => row.tracked,
+				filterFn: ( row, columnId, filterValue ) => {
+					if ( ! filterValue ) {
+						return true;
+					}
+					return Boolean( row.getValue( columnId ) );
+				},
+			},
+		];
+		const rows: TrackedRow[] = [
+			{ id: 1, name: 'Tournoi Open', seasons: [ 10 ], tracked: true },
+			{ id: 2, name: 'Interclubs', seasons: [ 10 ], tracked: false },
+		];
+		const filters: DataTableFilterConfig[] = [
+			{
+				id: 'tracked',
+				label: 'Suivis par gabarit',
+				type: 'toggle',
+				quickFilter: true,
+				defaultValue: false,
+			},
+		];
+
+		const wrapper = mount( DataTable, {
+			props: {
+				data: rows,
+				columns: trackedColumns,
+				filters,
+				columnVisibility: { tracked: false },
+			},
+		} );
+
+		await nextTick();
+		expect( wrapper.text() ).toContain( 'Tournoi Open' );
+		expect( wrapper.text() ).toContain( 'Interclubs' );
+
+		const toggle = wrapper.findComponent( { name: 'IonToggle' } );
+		expect( toggle.exists() ).toBe( true );
+		await toggle.vm.$emit( 'ionChange', {
+			detail: { checked: true },
+		} );
+		await nextTick();
+
+		expect( wrapper.text() ).toContain( 'Tournoi Open' );
+		expect( wrapper.text() ).not.toContain( 'Interclubs' );
+	} );
 } );

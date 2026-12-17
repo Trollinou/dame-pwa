@@ -11,8 +11,10 @@ export interface SelectFilterOption {
 export interface DataTableFilterConfig {
 	id: string;
 	label: string;
-	options: SelectFilterOption[];
-	defaultValue?: string | number;
+	type?: 'select' | 'toggle';
+	options?: SelectFilterOption[];
+	quickFilter?: boolean;
+	defaultValue?: string | number | boolean;
 	onChange?: ( _value: unknown ) => void;
 }
 
